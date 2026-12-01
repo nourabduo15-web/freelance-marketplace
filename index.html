@@ -418,7 +418,82 @@ const SUPABASE_KEY = 'sb_publishable_yR2jaIw7CbSRW2-urnORQA_yTT8EzLp';
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
-);  
+); 
+
+async function loadServices() {
+  const { data, error } = await supabaseClient
+    .from('services')
+    .select('id, title, description, price, image_url')
+    .eq('status', 'active')
+    .order('id', { ascending: false });
+
+  if (error) {
+    console.error('خطأ تحميل الخدمات:', error.message);
+    return;
+  }
+
+  // إذا لم توجد خدمات منشورة، نحتفظ بالبطاقات التجريبية
+  if (!data || data.length === 0) return;
+
+  const grid = document.getElementById('servicesGrid');
+  grid.innerHTML = '';
+
+  data.forEach(service => {
+    const card = document.createElement('article');
+    card.className = 'service-card';
+
+    const image = document.createElement('div');
+    image.className = 'service-image image-purple';
+
+    if (service.image_url) {
+      const img = document.createElement('img');
+      img.src = service.image_url;
+      img.alt = service.title;
+      img.style.cssText = 'width:100%;height:100%;object-fit:cover';
+      image.appendChild(img);
+    } else {
+      image.textContent = '💼';
+    }
+
+    const content = document.createElement('div');
+    content.className = 'service-content';
+
+    const seller = document.createElement('div');
+    seller.className = 'seller';
+    seller.innerHTML = `
+      <div class="avatar">👤</div>
+      <div>
+        <div class="seller-name">مقدم خدمة</div>
+        <div class="seller-level">خدمة منشورة</div>
+      </div>
+    `;
+
+    const title = document.createElement('h3');
+    title.textContent = service.title;
+
+    const description = document.createElement('p');
+    description.textContent = service.description || '';
+    description.style.cssText = 'font-size:12px;color:#74788b;margin-bottom:12px';
+
+    const footer = document.createElement('div');
+    footer.className = 'service-footer';
+
+    const label = document.createElement('small');
+    label.textContent = 'يبدأ من';
+
+    const price = document.createElement('div');
+    price.className = 'price';
+    price.textContent = Number(service.price).toFixed(2) + '$';
+
+    footer.append(label, price);
+    content.append(seller, title, description, footer);
+    card.append(image, content);
+    grid.appendChild(card);
+  });
+}
+
+loadServices();
+  
 function searchServices(){
 const input=document.getElementById('searchInput');
 const query=input.value.trim().toLowerCase();
