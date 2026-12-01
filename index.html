@@ -145,9 +145,9 @@ section.content-section{padding:40px 0}
   <div id="userArea" style="display:none;align-items:center;gap:10px">
     <span id="userName" style="font-size:13px;font-weight:700;color:#635bff"></span>
     <button class="btn btn-light" onclick="logoutUser()">تسجيل الخروج</button>
-  </div>
+   </div>
 </div>
-
+</div>
 </header>
 
 <div id="authModal" style="display:none;position:fixed;inset:0;background:#17192399;z-index:9999;align-items:center;justify-content:center;padding:20px">
@@ -477,6 +477,51 @@ function closeAuth() {
   document.getElementById('authModal').style.display = 'none';
 }
 
+async function updateAuthUI(session) {
+  const buttons = document.querySelectorAll('#navActions > button');
+  const userArea = document.getElementById('userArea');
+  const userName = document.getElementById('userName');
+
+  if (session && session.user) {
+    buttons.forEach(button => button.style.display = 'none');
+    userArea.style.display = 'flex';
+
+    const { data } = await supabaseClient
+      .from('profiles')
+      .select('full_name')
+      .eq('id', session.user.id)
+      .maybeSingle();
+
+    userName.textContent =
+      data?.full_name ||
+      session.user.user_metadata?.full_name ||
+      session.user.email;
+  } else {
+    buttons.forEach(button => button.style.display = '');
+    userArea.style.display = 'none';
+    userName.textContent = '';
+  }
+}
+
+supabaseClient.auth.getSession().then(({ data }) => {
+  updateAuthUI(data.session);
+});
+
+supabaseClient.auth.onAuthStateChange((event, session) => {
+  setTimeout(() => updateAuthUI(session), 0);
+});
+
+async function logoutUser() {
+  const { error } = await supabaseClient.auth.signOut();
+
+  if (error) {
+    alert('تعذر تسجيل الخروج: ' + error.message);
+    return;
+  }
+
+  location.reload();
+  }
+  
 document.getElementById('authForm').addEventListener('submit', async function(e) {
   e.preventDefault();
 
