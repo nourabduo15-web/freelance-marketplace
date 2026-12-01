@@ -412,6 +412,45 @@ section.content-section{padding:40px 0}
 
 </main>
 
+<div id="addServiceModal" style="display:none;position:fixed;inset:0;background:#17192399;z-index:10000;align-items:center;justify-content:center;padding:20px;overflow-y:auto">
+  <div style="background:white;width:100%;max-width:500px;padding:25px;border-radius:18px;position:relative;margin:auto">
+    <button onclick="closeAddService()" style="position:absolute;left:15px;top:10px;border:none;background:none;font-size:25px">×</button>
+
+    <h2 style="color:#635bff;text-align:center;margin-bottom:20px">إضافة خدمة جديدة</h2>
+
+    <form id="addServiceForm">
+      <label>عنوان الخدمة</label>
+      <input id="serviceTitle" type="text" required maxlength="100" placeholder="مثال: تصميم موقع إلكتروني" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:9px;margin:8px 0 15px">
+
+      <label>التصنيف</label>
+      <select id="serviceCategory" required style="width:100%;padding:12px;border:1px solid #ddd;border-radius:9px;margin:8px 0 15px">
+        <option value="">اختر التصنيف</option>
+        <option value="1">البرمجة والتطوير</option>
+        <option value="2">التصميم</option>
+        <option value="3">الكتابة والترجمة</option>
+        <option value="4">التسويق الإلكتروني</option>
+        <option value="5">الفيديو والصوت</option>
+        <option value="6">الأعمال والاستشارات</option>
+        <option value="7">البيانات والذكاء الاصطناعي</option>
+        <option value="8">العروض التقديمية</option>
+      </select>
+
+      <label>وصف الخدمة</label>
+      <textarea id="serviceDescription" required maxlength="3000" rows="4" placeholder="اشرح تفاصيل الخدمة وما سيحصل عليه العميل" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:9px;margin:8px 0 15px"></textarea>
+
+      <label>السعر بالدولار ($)</label>
+      <input id="servicePrice" type="number" required min="1" step="0.01" placeholder="مثال: 15" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:9px;margin:8px 0 15px">
+
+      <label>رابط صورة الخدمة (اختياري)</label>
+      <input id="serviceImage" type="url" placeholder="https://example.com/image.jpg" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:9px;margin:8px 0 15px">
+
+      <button id="addServiceSubmit" type="submit" class="btn btn-primary" style="width:100%">إرسال الخدمة للمراجعة</button>
+
+      <p id="addServiceMessage" style="text-align:center;margin-top:14px;font-size:13px"></p>
+    </form>
+  </div>
+</div>
+  
 <footer>
 <div class="container">
 <div class="footer-grid">
@@ -511,6 +550,7 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
   setTimeout(() => updateAuthUI(session), 0);
 });
 
+
 async function logoutUser() {
   const { error } = await supabaseClient.auth.signOut();
 
@@ -519,6 +559,77 @@ async function logoutUser() {
     return;
   }
 
+  location.reload();
+}
+
+async function openAddService() {
+  const { data, error } = await supabaseClient.auth.getSession();
+
+  if (error || !data.session) {
+    alert('سجّل الدخول أولًا حتى تتمكن من إضافة خدمة.');
+    openAuth('login');
+    return;
+  }
+
+  document.getElementById('addServiceModal').style.display = 'flex';
+  document.getElementById('addServiceMessage').textContent = '';
+  document.getElementById('addServiceForm').reset();
+}
+
+function closeAddService() {
+  document.getElementById('addServiceModal').style.display = 'none';
+}
+
+document.getElementById('addServiceForm').addEventListener('submit', async function(e) {
+  e.preventDefault();
+
+  const { data: sessionData } = await supabaseClient.auth.getSession();
+  const user = sessionData.session?.user;
+
+  if (!user) {
+    alert('انتهت جلسة الدخول. سجّل الدخول مرة أخرى.');
+    closeAddService();
+    openAuth('login');
+    return;
+  }
+
+  const submit = document.getElementById('addServiceSubmit');
+  const message = document.getElementById('addServiceMessage');
+
+  submit.disabled = true;
+  submit.textContent = 'جارٍ إرسال الخدمة...';
+  message.textContent = '';
+
+  try {
+    const service = {
+      seller_id: user.id,
+      category_id: Number(document.getElementById('serviceCategory').value),
+      title: document.getElementById('serviceTitle').value.trim(),
+      description: document.getElementById('serviceDescription').value.trim(),
+      price: Number(document.getElementById('servicePrice').value),
+      image_url: document.getElementById('serviceImage').value.trim() || null,
+      status: 'pending'
+    };
+
+    const { error } = await supabaseClient
+      .from('services')
+      .insert(service);
+
+    if (error) throw error;
+
+    message.style.color = '#12b886';
+    message.textContent = 'تم إرسال خدمتك بنجاح، وهي الآن قيد مراجعة الإدارة.';
+    document.getElementById('addServiceForm').reset();
+
+  } catch (error) {
+    message.style.color = '#dc3545';
+    message.textContent = 'تعذر إرسال الخدمة: ' + error.message;
+  } finally {
+    submit.disabled = false;
+    submit.textContent = 'إرسال الخدمة للمراجعة';
+  }
+});
+  
   location.reload();
   }
   
