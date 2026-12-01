@@ -539,17 +539,23 @@ function closeAuth() {
   document.getElementById('authModal').style.display = 'none';
 }
 
+
 async function updateAuthUI(session) {
   const buttons = document.querySelectorAll('#navActions > button');
   const userArea = document.getElementById('userArea');
   const userName = document.getElementById('userName');
   const adminButton = document.getElementById('adminButton');
 
-  if (session && session.user) {
+  if (!session) {
+    const { data } = await supabaseClient.auth.getSession();
+    session = data?.session;
+  }
+
+  if (session?.user) {
     buttons.forEach(button => button.style.display = 'none');
     userArea.style.display = 'flex';
 
-    const { data } = await supabaseClient
+    const { data, error } = await supabaseClient
       .from('profiles')
       .select('full_name, role')
       .eq('id', session.user.id)
@@ -567,9 +573,10 @@ async function updateAuthUI(session) {
     buttons.forEach(button => button.style.display = '');
     userArea.style.display = 'none';
     userName.textContent = '';
-        adminButton.style.display = 'none';
+    adminButton.style.display = 'none';
   }
 }
+
 
 async function logoutUser() {
   const { error } = await supabaseClient.auth.signOut();
