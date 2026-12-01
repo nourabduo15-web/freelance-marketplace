@@ -409,7 +409,16 @@ section.content-section{padding:40px 0}
 </div>
 </footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
+const SUPABASE_URL = 'https://pebvvgcvixyjecdxekyv.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_yR2jaIw7CbSRW2-urnORQA_yTT8EzLp';
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);  
 function searchServices(){
 const input=document.getElementById('searchInput');
 const query=input.value.trim().toLowerCase();
