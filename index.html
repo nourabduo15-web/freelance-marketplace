@@ -582,6 +582,180 @@ async function logoutUser() {
   location.reload();
 }
 
+async function checkAdminPermission() {
+  const { data: sessionData, error: sessionError } =
+    await supabaseClient.auth.getSession();
+
+  if (sessionError || !sessionData.session) {
+    throw new Error('يجب تسجيل الدخول أولًا.');
+  }
+
+  const userId = sessionData.session.user.id;
+
+  const { data: profile, error } = await supabaseClient
+    .from('profiles')
+    .select('role')
+    .eq('id', userId)
+    .maybeSingle();
+
+  if (error) throw error;
+
+  if (profile?.role !== 'admin') {
+    throw new Error('ليس لديك صلاحية دخول لوحة الإدارة.');
+  }
+
+  return true;
+}
+
+async function openAdminPanel() {
+  const message = document.getElementById('adminMessage');
+  const modal = document.getElementById('adminModal');
+
+  try {
+    await checkAdminPermission();
+
+    modal.style.display = 'flex';
+    message.style.color = '#635bff';
+    message.textContent = 'جاري تحميل الخدمات...';
+
+    await loadAdminServices();
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+function closeAdminPanel() {
+  document.getElementById('adminModal').style.display = 'none';
+}
+
+async function loadAdminServices() {
+  const list = document.getElementById('adminServicesList');
+  const message = document.getElementById('adminMessage');
+
+  list.replaceChildren();
+  message.style.color = '#555';
+  message.textContent = 'جاري تحميل الخدمات المعلقة...';
+
+  try {
+    await checkAdminPermission();
+
+    const { data, error } = await supabaseClient
+      .from('services')
+      .select('id, title, status, seller_id, created_at')
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    message.textContent = '';
+
+    if (!data || data.length === 0) {
+      list.textContent = 'لا توجد خدمات تنتظر المراجعة حاليًا.';
+      return;
+    }
+
+    data.forEach(service => {
+      const card = document.createElement('div');
+
+      card.style.cssText =
+        'border:1px solid #ddd;border-radius:12px;padding:15px;margin-bottom:12px;background:#fff';
+
+      const title = document.createElement('h3');
+      title.textContent = service.title || 'خدمة بدون عنوان';
+      title.style.marginBottom = '10px';
+
+      const details = document.createElement('p');
+      details.textContent =
+        'رقم الخدمة: ' + service.id +
+        ' | الحالة: قيد المراجعة';
+
+      details.style.cssText =
+        'font-size:13px;color:#666;margin-bottom:12px';
+
+      const seller = document.createElement('p');
+      seller.textContent = 'معرف مقدم الخدمة: ' + service.seller_id;
+      seller.style.cssText =
+        'font-size:12px;color:#777;margin-bottom:12px';
+
+      const actions = document.createElement('div');
+      actions.style.cssText =
+        'display:flex;gap:10px;flex-wrap:wrap';
+
+      const acceptButton = document.createElement('button');
+      acceptButton.textContent = 'قبول ونشر الخدمة';
+      acceptButton.className = 'btn btn-primary';
+
+      const rejectButton = document.createElement('button');
+      rejectButton.textContent = 'رفض الخدمة';
+      rejectButton.className = 'btn btn-light';
+
+      acceptButton.addEventListener('click', () => {
+        reviewService(service.id, 'active');
+      });
+
+      rejectButton.addEventListener('click', () => {
+        reviewService(service.id, 'rejected');
+      });
+
+      actions.append(acceptButton, rejectButton);
+      card.append(title, details, seller, actions);
+      list.appendChild(card);
+    });
+
+  } catch (error) {
+    message.style.color = '#dc3545';
+    message.textContent = 'تعذر تحميل الخدمات: ' + error.message;
+  }
+}
+
+async function reviewService(serviceId, newStatus) {
+  if (!['active', 'rejected'].includes(newStatus)) {
+    return;
+  }
+
+  const actionName = newStatus === 'active' ? 'قبول ونشر' : 'رفض';
+
+  if (!confirm('هل أنت متأكد من ' + actionName + ' هذه الخدمة؟')) {
+    return;
+  }
+
+  const message = document.getElementById('adminMessage');
+
+  try {
+    await checkAdminPermission();
+
+    message.style.color = '#555';
+    message.textContent = 'جاري تنفيذ العملية...';
+
+    const { data, error } = await supabaseClient
+      .from('services')
+      .update({ status: newStatus })
+      .eq('id', serviceId)
+      .eq('status', 'pending')
+      .select('id')
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (!data) {
+      throw new Error('لم يتم تحديث الخدمة. ربما تمت مراجعتها مسبقًا.');
+    }
+
+    message.style.color = '#198754';
+    message.textContent =
+      newStatus === 'active'
+        ? 'تم قبول الخدمة ونشرها بنجاح.'
+        : 'تم رفض الخدمة بنجاح.';
+
+    await loadAdminServices();
+
+  } catch (error) {
+    message.style.color = '#dc3545';
+    message.textContent = 'تعذر تنفيذ العملية: ' + error.message;
+  }
+}
+
 async function openAddService() {
   const { data, error } = await supabaseClient.auth.getSession();
 
