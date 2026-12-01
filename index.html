@@ -138,12 +138,39 @@ section.content-section{padding:40px 0}
 <a href="#how">كيف تعمل المنصة؟</a>
 </nav>
 <div class="nav-actions">
-<button class="btn btn-light" onclick="alert('سيتم تفعيل تسجيل الدخول قريبًا')">تسجيل الدخول</button>
-<button class="btn btn-primary" onclick="alert('سيتم تفعيل إنشاء الحساب قريبًا')">حساب جديد</button>
+<button class="btn btn-light" onclick="openAuth('login')">تسجيل الدخول</button>
+<button class="btn btn-primary" onclick="openAuth('signup')">حساب جديد</button>
 </div>
 </div>
 </header>
 
+<div id="authModal" style="display:none;position:fixed;inset:0;background:#17192399;z-index:9999;align-items:center;justify-content:center;padding:20px">
+  <div style="background:white;width:100%;max-width:420px;padding:28px;border-radius:18px;position:relative">
+    <button onclick="closeAuth()" style="position:absolute;left:15px;top:12px;border:none;background:none;font-size:25px;cursor:pointer">×</button>
+
+    <h2 id="authTitle" style="color:#635bff;margin-bottom:20px;text-align:center">إنشاء حساب جديد</h2>
+
+    <form id="authForm">
+      <div id="nameField" style="margin-bottom:14px">
+        <label>الاسم الكامل</label>
+        <input id="authName" type="text" placeholder="اكتب اسمك" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:9px;margin-top:6px">
+      </div>
+
+      <div style="margin-bottom:14px">
+        <label>البريد الإلكتروني</label>
+        <input id="authEmail" type="email" required placeholder="example@email.com" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:9px;margin-top:6px">
+      </div>
+
+      <div style="margin-bottom:18px">
+        <label>كلمة المرور</label>
+        <input id="authPassword" type="password" required minlength="6" placeholder="6 أحرف على الأقل" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:9px;margin-top:6px">
+      </div>
+
+      <button id="authSubmit" type="submit" class="btn btn-primary" style="width:100%">إنشاء حساب</button>
+      <p id="authMessage" style="margin-top:15px;text-align:center;font-size:13px"></p>
+    </form>
+  </div>
+</div>
 <main>
 
 <section class="hero">
@@ -420,6 +447,104 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_KEY
 ); 
 
+let authMode = 'signup';
+
+function openAuth(mode) {
+  authMode = mode;
+
+  document.getElementById('authModal').style.display = 'flex';
+  document.getElementById('authTitle').textContent =
+    mode === 'signup' ? 'إنشاء حساب جديد' : 'تسجيل الدخول';
+
+  document.getElementById('authSubmit').textContent =
+    mode === 'signup' ? 'إنشاء حساب' : 'دخول';
+
+  document.getElementById('nameField').style.display =
+    mode === 'signup' ? 'block' : 'none';
+
+  document.getElementById('authName').required = mode === 'signup';
+  document.getElementById('authMessage').textContent = '';
+  document.getElementById('authForm').reset();
+}
+
+function closeAuth() {
+  document.getElementById('authModal').style.display = 'none';
+}
+
+document.getElementById('authForm').addEventListener('submit', async function(e) {
+  e.preventDefault();
+
+  const name = document.getElementById('authName').value.trim();
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  const message = document.getElementById('authMessage');
+  const submit = document.getElementById('authSubmit');
+
+  submit.disabled = true;
+  submit.textContent = 'جارٍ التنفيذ...';
+  message.style.color = '#74788b';
+  message.textContent = 'يرجى الانتظار...';
+
+  try {
+    if (authMode === 'signup') {
+      const { data, error } = await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            full_name: name
+          }
+        }
+      });
+
+      if (error) throw error;
+
+      if (data.session && data.user) {
+        const { error: profileError } = await supabaseClient
+          .from('profiles')
+          .insert({
+            id: data.user.id,
+            full_name: name,
+            role: 'user'
+          });
+
+        if (profileError) {
+          throw new Error('تم إنشاء الحساب، لكن تعذر إنشاء الملف الشخصي: ' + profileError.message);
+        }
+
+        message.style.color = '#12b886';
+        message.textContent = 'تم إنشاء حسابك بنجاح! يمكنك الآن تسجيل الدخول.';
+      } else {
+        message.style.color = '#12b886';
+        message.textContent = 'تم إنشاء الحساب. تحقق من بريدك الإلكتروني إذا طُلب منك ذلك.';
+      }
+
+    } else {
+      const { error } = await supabaseClient.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if (error) throw error;
+
+      message.style.color = '#12b886';
+      message.textContent = 'تم تسجيل الدخول بنجاح!';
+      
+      setTimeout(() => {
+        closeAuth();
+        location.reload();
+      }, 1000);
+    }
+
+  } catch (error) {
+    message.style.color = '#dc3545';
+    message.textContent = error.message || 'حدث خطأ، حاول مرة أخرى.';
+  } finally {
+    submit.disabled = false;
+    submit.textContent = authMode === 'signup' ? 'إنشاء حساب' : 'دخول';
+  }
+});
+  
 async function loadServices() {
   const { data, error } = await supabaseClient
     .from('services')
