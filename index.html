@@ -137,11 +137,17 @@ section.content-section{padding:40px 0}
 <a href="#services">الخدمات</a>
 <a href="#how">كيف تعمل المنصة؟</a>
 </nav>
-<div class="nav-actions">
-<button class="btn btn-light" onclick="openAuth('login')">تسجيل الدخول</button>
-<button class="btn btn-primary" onclick="openAuth('signup')">حساب جديد</button>
+
+<div class="nav-actions" id="navActions">
+  <button class="btn btn-light" onclick="openAuth('login')">تسجيل الدخول</button>
+  <button class="btn btn-primary" onclick="openAuth('signup')">حساب جديد</button>
+
+  <div id="userArea" style="display:none;align-items:center;gap:10px">
+    <span id="userName" style="font-size:13px;font-weight:700;color:#635bff"></span>
+    <button class="btn btn-light" onclick="logoutUser()">تسجيل الخروج</button>
+  </div>
 </div>
-</div>
+
 </header>
 
 <div id="authModal" style="display:none;position:fixed;inset:0;background:#17192399;z-index:9999;align-items:center;justify-content:center;padding:20px">
