@@ -143,8 +143,15 @@ section.content-section{padding:40px 0}
   <button class="btn btn-primary" onclick="openAuth('signup')">حساب جديد</button>
 
   <div id="userArea" style="display:none;align-items:center;gap:10px">
-    <span id="userName" style="font-size:13px;font-weight:700;color:#635bff"></span>
-    <button class="btn btn-light" onclick="logoutUser()">تسجيل الخروج</button>
+<span id="userName" style="font-size:13px;font-weight:700;color:#635bff"></span>
+
+<button id="adminButton" class="btn btn-primary"
+  style="display:none"
+  onclick="openAdminPanel()">
+  لوحة الإدارة
+</button>
+
+<button class="btn btn-light" onclick="logoutUser()">تسجيل الخروج</button>
    </div>
 </div>
 </div>
@@ -520,6 +527,7 @@ async function updateAuthUI(session) {
   const buttons = document.querySelectorAll('#navActions > button');
   const userArea = document.getElementById('userArea');
   const userName = document.getElementById('userName');
+  const adminButton = document.getElementById('adminButton');
 
   if (session && session.user) {
     buttons.forEach(button => button.style.display = 'none');
@@ -527,7 +535,7 @@ async function updateAuthUI(session) {
 
     const { data } = await supabaseClient
       .from('profiles')
-      .select('full_name')
+      .select('full_name, role')
       .eq('id', session.user.id)
       .maybeSingle();
 
@@ -535,21 +543,17 @@ async function updateAuthUI(session) {
       data?.full_name ||
       session.user.user_metadata?.full_name ||
       session.user.email;
+
+    adminButton.style.display =
+      data?.role === 'admin' ? 'inline-block' : 'none';
+
   } else {
     buttons.forEach(button => button.style.display = '');
     userArea.style.display = 'none';
     userName.textContent = '';
+        adminButton.style.display = 'none';
   }
 }
-
-supabaseClient.auth.getSession().then(({ data }) => {
-  updateAuthUI(data.session);
-});
-
-supabaseClient.auth.onAuthStateChange((event, session) => {
-  setTimeout(() => updateAuthUI(session), 0);
-});
-
 
 async function logoutUser() {
   const { error } = await supabaseClient.auth.signOut();
