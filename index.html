@@ -167,9 +167,19 @@ section.content-section{padding:40px 0}
       <div id="nameField" style="margin-bottom:14px">
         <label>الاسم الكامل</label>
         <input id="authName" type="text" placeholder="اكتب اسمك" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:9px;margin-top:6px">
+      
+      </div>
+
+      <div id="accountTypeField" style="margin-bottom:14px">
+        <label>نوع الحساب</label>
+        <select id="accountType" required style="width:100%;padding:12px;border:1px solid #ddd;border-radius:9px;margin-top:6px">
+          <option value="client">عميل - أريد طلب الخدمات</option>
+          <option value="provider">مقدم خدمة - أريد عرض خدماتي</option>
+        </select>
       </div>
 
       <div style="margin-bottom:14px">
+
         <label>البريد الإلكتروني</label>
         <input id="authEmail" type="email" required placeholder="example@email.com" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:9px;margin-top:6px">
       </div>
@@ -523,6 +533,7 @@ const supabaseClient = window.supabase.createClient(
 
 let authMode = 'signup';
 
+
 function openAuth(mode) {
   authMode = mode;
 
@@ -536,10 +547,16 @@ function openAuth(mode) {
   document.getElementById('nameField').style.display =
     mode === 'signup' ? 'block' : 'none';
 
+  document.getElementById('accountTypeField').style.display =
+    mode === 'signup' ? 'block' : 'none';
+
   document.getElementById('authName').required = mode === 'signup';
+  document.getElementById('accountType').required = mode === 'signup';
+
   document.getElementById('authMessage').textContent = '';
   document.getElementById('authForm').reset();
 }
+
 
 function closeAuth() {
   document.getElementById('authModal').style.display = 'none';
