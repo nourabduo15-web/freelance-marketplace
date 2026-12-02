@@ -469,7 +469,13 @@ section.content-section{padding:40px 0}
 
     <p id="adminMessage" style="text-align:center;margin-bottom:15px"></p>
 
-    <div id="adminServicesList">جاري تحميل الخدمات...</div>
+    <h3 style="margin:20px 0 12px">الخدمات قيد المراجعة</h3>
+<div id="adminServicesList">جاري تحميل الخدمات...</div>
+
+<hr style="margin:25px 0">
+
+<h3 style="margin:20px 0 12px">الخدمات المنشورة</h3>
+<div id="activeAdminServicesList">جاري تحميل الخدمات المنشورة...</div>
 
   </div>
 </div>
@@ -644,6 +650,7 @@ async function openAdminPanel() {
     message.textContent = 'جاري تحميل الخدمات...';
 
     await loadAdminServices();
+await loadActiveAdminServices();
 
   } catch (error) {
     alert(error.message);
@@ -922,6 +929,110 @@ document.getElementById('authForm').addEventListener('submit', async function(e)
     submit.textContent = authMode === 'signup' ? 'إنشاء حساب' : 'دخول';
   }
 });
+  
+async function loadActiveAdminServices() {
+  const list = document.getElementById('activeAdminServicesList');
+  const message = document.getElementById('adminMessage');
+
+  list.textContent = 'جاري تحميل الخدمات المنشورة...';
+
+  try {
+    await checkAdminPermission();
+
+    const { data, error } = await supabaseClient
+      .from('services')
+      .select('id, title, price, status, created_at')
+      .eq('status', 'active')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    list.replaceChildren();
+
+    if (!data || data.length === 0) {
+      list.textContent = 'لا توجد خدمات منشورة.';
+      return;
+    }
+
+    data.forEach(service => {
+      const card = document.createElement('div');
+
+      card.style.cssText =
+        'border:1px solid #ddd;border-radius:12px;padding:15px;margin-bottom:12px;background:#fff';
+
+      const title = document.createElement('h3');
+      title.textContent = service.title || 'خدمة بدون عنوان';
+
+      const details = document.createElement('p');
+      details.textContent =
+        'رقم الخدمة: ' + service.id +
+        ' | السعر: ' + service.price + '$' +
+        ' | الحالة: منشورة';
+
+      details.style.cssText =
+        'font-size:13px;color:#666;margin:10px 0';
+
+      const deleteButton = document.createElement('button');
+      deleteButton.textContent = 'حذف الخدمة';
+      deleteButton.className = 'btn btn-light';
+      deleteButton.style.color = '#dc3545';
+
+      deleteButton.addEventListener('click', () => {
+        deleteAdminService(service.id, service.price);
+      });
+
+      card.append(title, details, deleteButton);
+      list.appendChild(card);
+    });
+
+  } catch (error) {
+    list.textContent = 'تعذر تحميل الخدمات: ' + error.message;
+  }
+        }
+
+async function deleteAdminService(serviceId, servicePrice) {
+  if (Number(servicePrice) !== 15) {
+    alert('الحذف مسموح هنا للخدمة التجريبية بسعر 15 دولارًا فقط.');
+    return;
+  }
+
+  if (!confirm('هل أنت متأكد من حذف الخدمة التجريبية رقم ' + serviceId + ' بسعر 15 دولارًا؟')) {
+    return;
+  }
+
+  const message = document.getElementById('adminMessage');
+
+  try {
+    await checkAdminPermission();
+
+    message.style.color = '#555';
+    message.textContent = 'جاري حذف الخدمة...';
+
+    const { data, error } = await supabaseClient
+      .from('services')
+      .delete()
+      .eq('id', serviceId)
+      .eq('status', 'active')
+      .eq('price', 15)
+      .select('id')
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (!data) {
+      throw new Error('لم يتم حذف الخدمة. تحقق من رقمها وحالتها.');
+    }
+
+    message.style.color = '#198754';
+    message.textContent = 'تم حذف الخدمة التجريبية بنجاح.';
+
+    await loadActiveAdminServices();
+
+  } catch (error) {
+    message.style.color = '#dc3545';
+    message.textContent = 'تعذر حذف الخدمة: ' + error.message;
+  }
+}
   
 async function loadServices() {
   const { data, error } = await supabaseClient
