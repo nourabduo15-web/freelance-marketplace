@@ -149,7 +149,11 @@ section.content-section{padding:40px 0}
    style="display:none;color:#635bff;font-weight:700;text-decoration:none">
   طلباتي
 </a>
-
+<a href="#providerOrders" id="providerOrdersLink"
+   onclick="openProviderOrders(event)"
+   style="display:none;color:#12b886;font-weight:700;text-decoration:none">
+  الطلبات الواردة
+</a>
 <button id="adminButton" class="btn btn-primary"
   style="display:none"
   onclick="openAdminPanel()">
@@ -403,10 +407,24 @@ section.content-section{padding:40px 0}
     </div>
   </div>
 
-  <div id="myOrdersList">
+    <div id="myOrdersList">
     جاري تحميل طلباتك...
   </div>
 </section>
+
+<section class="content-section container" id="providerOrders" style="display:none">
+  <div class="section-heading">
+    <div>
+      <h2>الطلبات الواردة</h2>
+      <p>تابع طلبات العملاء للخدمات التي تقدمها</p>
+    </div>
+  </div>
+  <div id="providerOrdersList">
+    جاري تحميل الطلبات...
+  </div>
+</section>
+
+<section class="content-section container" id="how">
 <div class="section-heading">
 <div>
 <h2>كيف تعمل المنصة؟</h2>
@@ -588,6 +606,16 @@ function openMyOrders(event) {
 
   loadMyOrders();
   }
+  function openProviderOrders(event) {
+  event.preventDefault();
+
+  const section = document.getElementById('providerOrders');
+  section.style.display = 'block';
+
+  section.scrollIntoView({ behavior: 'smooth' });
+
+  loadProviderOrders();
+  }
  async function loadMyOrders() {
   const list = document.getElementById('myOrdersList');
   list.textContent = 'جاري تحميل طلباتك...';
@@ -661,12 +689,87 @@ function openMyOrders(event) {
     list.textContent = 'تعذر تحميل الطلبات: ' + error.message;
   }
 } 
+function openProviderOrders(event) {
+  event.preventDefault();
+
+  const section = document.getElementById('providerOrders');
+  section.style.display = 'block';
+
+  section.scrollIntoView({ behavior: 'smooth' });
+
+  loadProviderOrders();
+}  
+async function loadProviderOrders() {
+  const list = document.getElementById('providerOrdersList');
+  list.textContent = 'جاري تحميل الطلبات...';
+
+  try {
+    const { data: { user } } = await supabaseClient.auth.getUser();
+
+    if (!user) {
+      list.textContent = 'يجب تسجيل الدخول أولاً';
+      return;
+    }
+
+    const { data: orders, error } = await supabaseClient
+      .from('orders')
+      .select('id, service_id, status, created_at, service:services(title, price)')
+      .eq('seller_id', user.id)
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    if (!orders || orders.length === 0) {
+      list.textContent = 'لا توجد طلبات واردة حتى الآن';
+      return;
+    }
+
+    list.innerHTML = '';
+
+    orders.forEach(order => {
+      const card = document.createElement('div');
+      const title = document.createElement('h3');
+      const number = document.createElement('p');
+      const price = document.createElement('p');
+      const status = document.createElement('p');
+      const date = document.createElement('p');
+
+      card.style.cssText = 'background:#fff;padding:18px;margin:12px 0;border-radius:12px;border:1px solid #eee';
+
+      title.textContent = order.service?.title || 'خدمة محذوفة';
+      number.textContent = 'رقم الطلب: ' + order.id;
+      price.textContent = 'السعر: ' + (order.service?.price ?? '-') + ' دولار';
+
+      const statuses = {
+        pending: 'قيد الانتظار',
+        in_progress: 'قيد التنفيذ',
+        completed: 'مكتمل',
+        cancelled: 'ملغي'
+      };
+
+      status.textContent = 'الحالة: ' + (statuses[order.status] || order.status);
+      date.textContent = 'التاريخ: ' + new Date(order.created_at).toLocaleDateString('ar');
+
+      [number, price, status, date].forEach(p => {
+        p.style.cssText = 'margin-top:8px;color:#74788b;font-size:14px';
+      });
+
+      card.append(title, number, price, status, date);
+      list.appendChild(card);
+    });
+
+  } catch (error) {
+    console.error('خطأ تحميل الطلبات الواردة:', error);
+    list.textContent = 'تعذر تحميل الطلبات: ' + error.message;
+  }
+}  
 async function updateAuthUI(session) {
   const buttons = document.querySelectorAll('#navActions > button');
   const userArea = document.getElementById('userArea');
   const userName = document.getElementById('userName');
   const adminButton = document.getElementById('adminButton');
 const myOrdersLink = document.getElementById('myOrdersLink');
+  const providerOrdersLink = document.getElementById('providerOrdersLink');
   if (!session) {
     const { data } = await supabaseClient.auth.getSession();
     session = data?.session;
@@ -683,23 +786,28 @@ const myOrdersLink = document.getElementById('myOrdersLink');
       .maybeSingle();
 
     userName.textContent =
-      data?.full_name ||
-      session.user.user_metadata?.full_name ||
-      session.user.email;
+  data?.full_name ||
+  session.user.user_metadata?.full_name ||
+  session.user.email;
 
-    adminButton.style.display =
-      data?.role === 'admin' ? 'inline-block' : 'none';
+adminButton.style.display =
+  data?.role === 'admin' ? 'inline-block' : 'none';
+
 myOrdersLink.style.display =
   data?.account_type === 'client' ? 'inline-block' : 'none';
-  } else {
-    buttons.forEach(button => button.style.display = '');
-    userArea.style.display = 'none';
-    userName.textContent = '';
-    adminButton.style.display = 'none';
-    myOrdersLink.style.display = 'none';
-  }
-}
 
+providerOrdersLink.style.display =
+  data?.account_type === 'provider' ? 'inline-block' : 'none';
+
+} else {
+  buttons.forEach(button => button.style.display = '');
+  userArea.style.display = 'none';
+  userName.textContent = '';
+  adminButton.style.display = 'none';
+  myOrdersLink.style.display = 'none';
+  providerOrdersLink.style.display = 'none';
+}
+}
 
 supabaseClient.auth.onAuthStateChange((event, session) => {
   setTimeout(() => {
