@@ -1037,11 +1037,72 @@ async function deleteAdminService(serviceId, servicePrice) {
     message.textContent = 'تعذر حذف الخدمة: ' + error.message;
   }
 }
-  
+ async function requestService(serviceId) {
+  try {
+    const { data: sessionData } =
+      await supabaseClient.auth.getSession();
+
+    const user = sessionData.session?.user;
+
+    if (!user) {
+      alert('سجّل الدخول أولاً لطلب الخدمة.');
+      openAuth('login');
+      return;
+    }
+
+    const { data: profile, error: profileError } =
+      await supabaseClient
+        .from('profiles')
+        .select('account_type, role')
+        .eq('id', user.id)
+        .single();
+
+    if (profileError) throw profileError;
+
+    if (profile.role !== 'user' ||
+        profile.account_type !== 'client') {
+      alert('هذه الخدمة متاحة لحسابات العملاء فقط.');
+      return;
+    }
+
+    const { data: service, error: serviceError } =
+      await supabaseClient
+        .from('services')
+        .select('seller_id')
+        .eq('id', serviceId)
+        .eq('status', 'active')
+        .single();
+
+    if (serviceError) throw serviceError;
+
+    if (service.seller_id === user.id) {
+      alert('لا يمكنك طلب خدمتك الخاصة.');
+      return;
+    }
+
+    const { error: orderError } =
+      await supabaseClient
+        .from('orders')
+        .insert({
+          service_id: serviceId,
+          buyer_id: user.id,
+          seller_id: service.seller_id,
+          status: 'pending'
+        });
+
+    if (orderError) throw orderError;
+
+    alert('تم إرسال طلب الخدمة بنجاح!');
+
+  } catch (error) {
+    console.error('خطأ إنشاء الطلب:', error);
+    alert(error.message || 'تعذر إرسال الطلب. حاول مرة أخرى.');
+  }
+} 
 async function loadServices() {
   const { data, error } = await supabaseClient
     .from('services')
-    .select('id, title, description, price, image_url')
+    .select('id, title, description, price, image_url, seller_id')
     .eq('status', 'active')
     .order('id', { ascending: false });
 
@@ -1104,7 +1165,15 @@ async function loadServices() {
     price.textContent = Number(service.price).toFixed(2) + '$';
 
     footer.append(label, price);
-    content.append(seller, title, description, footer);
+
+const orderButton = document.createElement('button');
+orderButton.textContent = 'اطلب الخدمة';
+orderButton.className = 'btn btn-primary';
+orderButton.style.cssText = 'width:100%;margin-top:12px;cursor:pointer';
+
+orderButton.onclick = () => requestService(service.id);
+
+content.append(seller, title, description, footer, orderButton);
     card.append(image, content);
     grid.appendChild(card);
   });
