@@ -145,6 +145,7 @@ section.content-section{padding:40px 0}
 <span id="userName" style="font-size:13px;font-weight:700;color:#635bff"></span>
 
 <a href="#myOrders" id="myOrdersLink"
+   onclick="openMyOrders(event)"
    style="display:none;color:#635bff;font-weight:700;text-decoration:none">
   طلباتي
 </a>
@@ -577,7 +578,89 @@ function closeAuth() {
   document.getElementById('authModal').style.display = 'none';
 }
 
+function openMyOrders(event) {
+  event.preventDefault();
 
+  const section = document.getElementById('myOrders');
+  section.style.display = 'block';
+
+  section.scrollIntoView({ behavior: 'smooth' });
+
+  loadMyOrders();
+  }
+ async function loadMyOrders() {
+  const list = document.getElementById('myOrdersList');
+  list.textContent = 'جاري تحميل طلباتك...';
+
+  try {
+    const { data: sessionData } =
+      await supabaseClient.auth.getSession();
+
+    const user = sessionData.session?.user;
+
+    if (!user) {
+      list.textContent = 'يرجى تسجيل الدخول أولاً.';
+      return;
+    }
+
+    const { data, error } = await supabaseClient
+      .from('orders')
+      .select('id, service_id, status, created_at, service:services(title, price)')
+      .eq('buyer_id', user.id)
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      list.textContent = 'لا توجد طلبات حتى الآن.';
+      return;
+    }
+
+    const statusNames = {
+      pending: 'قيد الانتظار',
+      in_progress: 'قيد التنفيذ',
+      completed: 'مكتمل',
+      cancelled: 'ملغي'
+    };
+
+    list.innerHTML = '';
+
+    data.forEach(order => {
+      const card = document.createElement('div');
+      card.style.cssText =
+        'background:white;border:1px solid #eee;border-radius:14px;padding:18px;margin-bottom:15px';
+
+      const title = document.createElement('h3');
+      title.textContent = order.service?.title || 'خدمة غير متاحة';
+
+      const number = document.createElement('p');
+      number.textContent = 'رقم الطلب: ' + order.id;
+
+      const price = document.createElement('p');
+      price.textContent = 'السعر: ' +
+        (order.service?.price ?? 'غير محدد') + '$';
+
+      const status = document.createElement('p');
+      status.textContent = 'الحالة: ' +
+        (statusNames[order.status] || order.status);
+
+      const date = document.createElement('p');
+      date.textContent = 'تاريخ الطلب: ' +
+        new Date(order.created_at).toLocaleDateString('ar');
+
+      [number, price, status, date].forEach(p => {
+        p.style.cssText = 'margin-top:8px;color:#74788b;font-size:14px';
+      });
+
+      card.append(title, number, price, status, date);
+      list.appendChild(card);
+    });
+
+  } catch (error) {
+    console.error('خطأ تحميل الطلبات:', error);
+    list.textContent = 'تعذر تحميل الطلبات: ' + error.message;
+  }
+} 
 async function updateAuthUI(session) {
   const buttons = document.querySelectorAll('#navActions > button');
   const userArea = document.getElementById('userArea');
