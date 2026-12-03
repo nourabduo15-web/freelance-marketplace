@@ -1,4 +1,3 @@
-نا
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -132,10 +131,11 @@ section.content-section{padding:40px 0}
 <div class="container navbar">
 <a href="#" class="logo">إنجاز<span>.</span></a>
 <nav class="nav-links">
-<a href="#">الرئيسية</a>
-<a href="#categories">التصنيفات</a>
-<a href="#services">الخدمات</a>
-<a href="#how">كيف تعمل المنصة؟</a>
+  <a href="#">الرئيسية</a>
+  <a href="#categories">التصنيفات</a>
+  <a href="#services">الخدمات</a>
+  <a href="#myOrders" id="myOrdersLink" style="display:none">طلباتي</a>
+  <a href="#how">كيف تعمل المنصة؟</a>
 </nav>
 
 <div class="nav-actions" id="navActions">
@@ -390,7 +390,18 @@ section.content-section{padding:40px 0}
 </p>
 </section>
 
-<section class="content-section container" id="how">
+<section class="content-section container" id="myOrders" style="display:none">
+  <div class="section-heading">
+    <div>
+      <h2>طلباتي</h2>
+      <p>تابع الخدمات التي طلبتها وحالة كل طلب</p>
+    </div>
+  </div>
+
+  <div id="myOrdersList">
+    جاري تحميل طلباتك...
+  </div>
+</section>
 <div class="section-heading">
 <div>
 <h2>كيف تعمل المنصة؟</h2>
@@ -568,7 +579,7 @@ async function updateAuthUI(session) {
   const userArea = document.getElementById('userArea');
   const userName = document.getElementById('userName');
   const adminButton = document.getElementById('adminButton');
-
+const myOrdersLink = document.getElementById('myOrdersLink');
   if (!session) {
     const { data } = await supabaseClient.auth.getSession();
     session = data?.session;
@@ -580,7 +591,7 @@ async function updateAuthUI(session) {
 
     const { data, error } = await supabaseClient
       .from('profiles')
-      .select('full_name, role')
+      .select('full_name, role, account_type')
       .eq('id', session.user.id)
       .maybeSingle();
 
@@ -591,12 +602,14 @@ async function updateAuthUI(session) {
 
     adminButton.style.display =
       data?.role === 'admin' ? 'inline-block' : 'none';
-
+myOrdersLink.style.display =
+  data?.account_type === 'client' ? 'inline-block' : 'none';
   } else {
     buttons.forEach(button => button.style.display = '');
     userArea.style.display = 'none';
     userName.textContent = '';
     adminButton.style.display = 'none';
+    myOrdersLink.style.display = 'none';
   }
 }
 
