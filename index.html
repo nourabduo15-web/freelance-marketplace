@@ -669,16 +669,28 @@ function openMyOrders(event) {
         (order.service?.price ?? 'غير محدد') + '$';
 
       const status = document.createElement('p');
-      status.textContent = 'الحالة: ' +
-        (statusNames[order.status] || order.status);
+
+status.textContent = 'الحالة: ' +
+  (statusNames[order.status] || order.status);
+
+status.style.cssText = `
+  margin-top:10px;
+  font-weight:700;
+  color:${
+    order.status === 'completed' ? '#16a34a' :
+    order.status === 'in_progress' ? '#2563eb' :
+    order.status === 'cancelled' ? '#dc2626' :
+    '#d97706'
+  };
+`;
 
       const date = document.createElement('p');
       date.textContent = 'تاريخ الطلب: ' +
         new Date(order.created_at).toLocaleDateString('ar');
 
-      [number, price, status, date].forEach(p => {
-        p.style.cssText = 'margin-top:8px;color:#74788b;font-size:14px';
-      });
+      [number, price, date].forEach(p => {
+  p.style.cssText = 'margin-top:8px;color:#74788b;font-size:14px';
+});
 
       card.append(title, number, price, status, date);
       list.appendChild(card);
