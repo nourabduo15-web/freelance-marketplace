@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+لا<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
@@ -1768,13 +1768,49 @@ document.getElementById('addServiceForm').addEventListener('submit', async funct
   message.textContent = '';
 
   try {
+        const imageFile = document.getElementById('serviceImage').files[0];
+    let imageUrl = null;
+
+    if (imageFile) {
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(imageFile.type)) {
+        throw new Error('يسمح فقط بصور JPG وPNG وWEBP');
+      }
+
+      if (imageFile.size > 5 * 1024 * 1024) {
+        throw new Error('حجم الصورة يجب ألا يتجاوز 5 ميجابايت');
+      }
+
+      const extension = {
+        'image/jpeg': 'jpg',
+        'image/png': 'png',
+        'image/webp': 'webp'
+      }[imageFile.type];
+
+      const filePath =
+        user.id + '/' + Date.now() + '.' + extension;
+
+      const { error: uploadError } = await supabaseClient
+        .storage
+        .from('service-images')
+        .upload(filePath, imageFile);
+
+      if (uploadError) throw uploadError;
+
+      const { data: publicData } = supabaseClient
+        .storage
+        .from('service-images')
+        .getPublicUrl(filePath);
+
+      imageUrl = publicData.publicUrl;
+    }
+
     const service = {
       seller_id: user.id,
       category_id: Number(document.getElementById('serviceCategory').value),
       title: document.getElementById('serviceTitle').value.trim(),
       description: document.getElementById('serviceDescription').value.trim(),
       price: Number(document.getElementById('servicePrice').value),
-      image_url: document.getElementById('serviceImage').value.trim() || null,
+      image_url: imageUrl,
       status: 'pending'
     };
 
