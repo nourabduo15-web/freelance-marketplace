@@ -1162,7 +1162,205 @@ async function checkAdminPermission() {
 
   return true;
 }
+  
+function openCreateProject() {
+  document.getElementById('createProjectModal').style.display = 'flex';
+  document.getElementById('createProjectMessage').textContent = '';
+}
 
+function closeCreateProject() {
+  document.getElementById('createProjectModal').style.display = 'none';
+  }
+  document.getElementById('createProjectForm').addEventListener('submit', async function(event) {
+  event.preventDefault();
+
+  const message = document.getElementById('createProjectMessage');
+  const submitButton = document.getElementById('createProjectSubmit');
+
+  const { data: sessionData, error: sessionError } =
+    await supabaseClient.auth.getSession();
+
+  if (sessionError || !sessionData.session) {
+    message.style.color = 'red';
+    message.textContent = 'يجب تسجيل الدخول أولًا.';
+    return;
+  }
+
+  const budgetMin = Number(document.getElementById('projectBudgetMin').value);
+  const budgetMax = Number(document.getElementById('projectBudgetMax').value);
+
+  if (budgetMin <= 0 || budgetMax < budgetMin) {
+    message.style.color = 'red';
+    message.textContent = 'تحقق من الميزانية؛ الحد الأعلى يجب أن يكون أكبر من أو يساوي الحد الأدنى.';
+    return;
+  }
+
+  const project = {
+    client_id: sessionData.session.user.id,
+    title: document.getElementById('projectTitle').value.trim(),
+    category: document.getElementById('projectCategory').value,
+    description: document.getElementById('projectDescription').value.trim(),
+    budget_min: budgetMin,
+    budget_max: budgetMax,
+    currency: document.getElementById('projectCurrency').value,
+    deadline_days: Number(document.getElementById('projectDeadline').value),
+    status: 'open'
+  };
+
+  submitButton.disabled = true;
+  message.style.color = '#635bff';
+  message.textContent = 'جاري نشر المشروع...';
+
+  const { error } = await supabaseClient
+    .from('projects')
+    .insert([project]);
+
+  submitButton.disabled = false;
+
+  if (error) {
+    console.error('Project creation error:', error);
+    message.style.color = 'red';
+    message.textContent = 'تعذر نشر المشروع: ' + error.message;
+    return;
+  }
+
+  message.style.color = 'green';
+  message.textContent = 'تم نشر المشروع بنجاح.';
+
+  document.getElementById('createProjectForm').reset();
+
+  setTimeout(() => {
+    closeCreateProject();
+    loadProjects();
+  }, 1200);
+});
+  function escapeProjectHTML(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[char]);
+}
+
+async function openProjects(event) {
+  if (event) event.preventDefault();
+
+  const section = document.getElementById('projects');
+  section.style.display = 'block';
+  section.scrollIntoView({ behavior: 'smooth' });
+
+  await loadProjects();
+}
+
+async function loadProjects() {
+  const list = document.getElementById('projectsList');
+  const heading = document.getElementById('projectsHeading');
+  const description = document.getElementById('projectsDescription');
+
+  list.textContent = 'جاري تحميل المشاريع...';
+
+  const { data: sessionData, error: sessionError } =
+    await supabaseClient.auth.getSession();
+
+  if (sessionError || !sessionData.session) {
+    list.textContent = 'يجب تسجيل الدخول لعرض المشاريع.';
+    return;
+  }
+
+  const userId = sessionData.session.user.id;
+
+  const { data: profile, error: profileError } = await supabaseClient
+    .from('profiles')
+    .select('account_type')
+    .eq('id', userId)
+    .maybeSingle();
+
+  if (profileError || !profile) {
+    list.textContent = 'تعذر تحديد نوع الحساب.';
+    return;
+  }
+
+  const isClient = profile.account_type === 'client';
+
+  heading.textContent = isClient ? 'مشاريعي' : 'المشاريع المتاحة';
+  description.textContent = isClient
+    ? 'تابع مشاريعك والعروض المقدمة عليها'
+    : 'اكتشف المشاريع المنشورة وقدم عروضك';
+
+  const createButton = document.getElementById('createProjectButton');
+  createButton.style.display = isClient ? 'inline-block' : 'none';
+
+  let query = supabaseClient
+    .from('projects')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (isClient) {
+    query = query.eq('client_id', userId);
+  } else {
+    query = query.eq('status', 'open');
+  }
+
+  const { data: projects, error } = await query;
+
+  if (error) {
+    console.error(error);
+    list.textContent = 'تعذر تحميل المشاريع: ' + error.message;
+    return;
+  }
+
+  if (!projects || projects.length === 0) {
+    list.textContent = isClient
+      ? 'لم تنشر أي مشروع حتى الآن.'
+      : 'لا توجد مشاريع متاحة حاليًا.';
+    return;
+  }
+
+  list.innerHTML = projects.map(project => {
+    const statusLabels = {
+      open: 'مفتوح لاستقبال العروض',
+      in_progress: 'قيد التنفيذ',
+      completed: 'مكتمل',
+      cancelled: 'ملغي'
+    };
+
+    const currencies = {
+      USD: '$',
+      SAR: 'ر.س',
+      EGP: 'ج.م'
+    };
+
+    return `
+      <div style="background:white;border:1px solid #e5e7eb;border-radius:14px;padding:18px;margin-bottom:15px">
+        <h3 style="color:#635bff;margin-bottom:10px">
+          ${escapeProjectHTML(project.title)}
+        </h3>
+
+        <p style="margin-bottom:10px">
+          ${escapeProjectHTML(project.description)}
+        </p>
+
+        <p>التصنيف: ${escapeProjectHTML(project.category)}</p>
+
+        <p>
+          الميزانية:
+          ${escapeProjectHTML(project.budget_min)}
+          -
+          ${escapeProjectHTML(project.budget_max)}
+          ${escapeProjectHTML(currencies[project.currency] || project.currency)}
+        </p>
+
+        <p>مدة التنفيذ المطلوبة: ${escapeProjectHTML(project.deadline_days)} يومًا</p>
+
+        <p style="font-weight:bold;color:#12b886">
+          الحالة: ${escapeProjectHTML(statusLabels[project.status] || project.status)}
+        </p>
+      </div>
+    `;
+  }).join('');
+}
 async function openAdminPanel() {
   const message = document.getElementById('adminMessage');
   const modal = document.getElementById('adminModal');
