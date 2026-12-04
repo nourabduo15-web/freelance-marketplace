@@ -1328,7 +1328,13 @@ async function loadProjects() {
     query = query.eq('status', 'open');
   }
 
-  let { data: projects, error } = await query;
+    let { data: projects, error } = await query;
+
+  if (error) {
+    console.error(error);
+    list.textContent = 'تعذر تحميل المشاريع: ' + error.message;
+    return;
+  }
 
   if (!isClient) {
     const { data: acceptedProjects, error: acceptedError } =
@@ -1348,22 +1354,12 @@ async function loadProjects() {
       ...(projects || [])
     ];
   }
-
-  const { data: projects, error } = await query;
-
-  if (error) {
-    console.error(error);
-    list.textContent = 'تعذر تحميل المشاريع: ' + error.message;
-    return;
-  }
-
-  if (!projects || projects.length === 0) {
-    list.textContent = isClient
-      ? 'لم تنشر أي مشروع حتى الآن.'
-      : 'لا توجد مشاريع متاحة حاليًا.';
-    return;
-  }
-
+if (!projects || projects.length === 0) {
+  list.textContent = isClient
+    ? 'لم تنشر أي مشروع حتى الآن.'
+    : 'لا توجد مشاريع متاحة حاليًا.';
+  return;
+}
     let offersByProject = {};
 
   if (isClient) {
