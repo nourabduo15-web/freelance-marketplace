@@ -1547,8 +1547,19 @@ async function loadServices() {
     await supabaseClient.rpc('get_service_ratings');
 
   if (ratingsError) {
-    console.error('خطأ تحميل التقييمات:', ratingsError.message);
-  }
+  console.error('خطأ تحميل التقييمات:', ratingsError.message);
+}
+
+// تحميل تعليقات العملاء
+const { data: reviews, error: reviewsError } =
+  await supabaseClient.rpc('get_service_reviews');
+
+if (reviewsError) {
+  console.error('خطأ تحميل التعليقات:', reviewsError.message);
+}
+
+const grid = document.getElementById('servicesGrid');
+grid.innerHTML = '';
 
   const grid = document.getElementById('servicesGrid');
   grid.innerHTML = '';
@@ -1591,31 +1602,101 @@ async function loadServices() {
     description.style.cssText =
       'font-size:12px;color:#74788b;margin-bottom:12px';
 
-    // عرض تقييم الخدمة
-    const ratingBox = document.createElement('div');
-    ratingBox.style.cssText =
-      'margin:8px 0 12px;font-size:13px;color:#8a6500';
+    // عرض تقييم الخدمة والتعليقات
+const ratingBox = document.createElement('div');
+ratingBox.style.cssText =
+  'margin:8px 0 12px;font-size:13px;color:#8a6500';
 
-    const serviceRating = (ratings || []).find(
+const serviceRating = (ratings || []).find(
+  item => Number(item.service_id) === Number(service.id)
+);
+
+if (
+  serviceRating &&
+  Number(serviceRating.ratings_count) > 0
+) {
+  const average = Number(serviceRating.average_rating);
+  const count = Number(serviceRating.ratings_count);
+
+  ratingBox.textContent =
+    '⭐ ' + average.toFixed(1) +
+    ' من 5 (' + count + ' تقييم) - عرض التعليقات';
+
+  ratingBox.style.cursor = 'pointer';
+  ratingBox.style.textDecoration = 'underline';
+
+  ratingBox.onclick = () => {
+    const serviceReviews = (reviews || []).filter(
       item => Number(item.service_id) === Number(service.id)
     );
 
-    if (
-      serviceRating &&
-      Number(serviceRating.ratings_count) > 0
-    ) {
-      const average = Number(serviceRating.average_rating);
-      const count = Number(serviceRating.ratings_count);
+    const reviewWindow = document.createElement('div');
 
-      ratingBox.textContent =
-        '⭐ ' + average.toFixed(1) +
-        ' من 5 (' + count + ' تقييم)';
-    } else {
-      ratingBox.textContent = 'لا توجد تقييمات بعد';
+    reviewWindow.style.cssText =
+      'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99999;display:flex;align-items:center;justify-content:center;padding:15px';
+
+    const reviewContent = document.createElement('div');
+
+    reviewContent.style.cssText =
+      'background:white;width:100%;max-width:450px;max-height:80vh;overflow-y:auto;padding:22px;border-radius:14px;direction:rtl';
+
+    const heading = document.createElement('h3');
+    heading.textContent = 'تقييمات العملاء';
+    heading.style.marginBottom = '15px';
+
+    reviewContent.appendChild(heading);
+
+    if (serviceReviews.length === 0) {
+      const empty = document.createElement('p');
+      empty.textContent = 'لا توجد تعليقات مكتوبة لهذه الخدمة.';
+      reviewContent.appendChild(empty);
     }
 
-    const footer = document.createElement('div');
-    footer.className = 'service-footer';
+    serviceReviews.forEach(item => {
+      const reviewCard = document.createElement('div');
+
+      reviewCard.style.cssText =
+        'padding:12px;margin-bottom:12px;background:#fffbea;border:1px solid #f5e6a8;border-radius:9px';
+
+      const stars = document.createElement('p');
+      stars.textContent =
+        '⭐'.repeat(Number(item.rating)) +
+        ' (' + item.rating + '/5)';
+
+      const comment = document.createElement('p');
+      comment.textContent = item.review;
+      comment.style.cssText =
+        'margin-top:8px;line-height:1.8;color:#555';
+
+      reviewCard.append(stars, comment);
+      reviewContent.appendChild(reviewCard);
+    });
+
+    const closeButton = document.createElement('button');
+    closeButton.textContent = 'إغلاق';
+    closeButton.className = 'btn btn-primary';
+    closeButton.style.cssText = 'width:100%;margin-top:12px';
+
+    closeButton.onclick = () => reviewWindow.remove();
+
+    reviewContent.appendChild(closeButton);
+    reviewWindow.appendChild(reviewContent);
+
+    reviewWindow.onclick = event => {
+      if (event.target === reviewWindow) {
+        reviewWindow.remove();
+      }
+    };
+
+    document.body.appendChild(reviewWindow);
+  };
+
+} else {
+  ratingBox.textContent = 'لا توجد تقييمات بعد';
+}
+
+const footer = document.createElement('div');
+footer.className = 'service-footer';
 
     const label = document.createElement('small');
     label.textContent = 'يبدأ من';
