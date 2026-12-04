@@ -616,7 +616,8 @@ function openMyOrders(event) {
 
   loadProviderOrders();
   }
- async function loadMyOrders() {
+ 
+async function loadMyOrders() {
   const list = document.getElementById('myOrdersList');
   list.textContent = 'جاري تحميل طلباتك...';
 
@@ -633,7 +634,16 @@ function openMyOrders(event) {
 
     const { data, error } = await supabaseClient
       .from('orders')
-      .select('id, service_id, status, created_at, service:services(title, price)')
+      .select(`
+        id,
+        service_id,
+        status,
+        created_at,
+        rating,
+        review,
+        reviewed_at,
+        service:services(title, price)
+      `)
       .eq('buyer_id', user.id)
       .order('created_at', { ascending: false });
 
@@ -655,6 +665,7 @@ function openMyOrders(event) {
 
     data.forEach(order => {
       const card = document.createElement('div');
+
       card.style.cssText =
         'background:white;border:1px solid #eee;border-radius:14px;padding:18px;margin-bottom:15px';
 
@@ -670,29 +681,127 @@ function openMyOrders(event) {
 
       const status = document.createElement('p');
 
-status.textContent = 'الحالة: ' +
-  (statusNames[order.status] || order.status);
+      status.textContent = 'الحالة: ' +
+        (statusNames[order.status] || order.status);
 
-status.style.cssText = `
-  margin-top:10px;
-  font-weight:700;
-  color:${
-    order.status === 'completed' ? '#16a34a' :
-    order.status === 'in_progress' ? '#2563eb' :
-    order.status === 'cancelled' ? '#dc2626' :
-    '#d97706'
-  };
-`;
+      status.style.cssText = `
+        margin-top:10px;
+        font-weight:700;
+        color:${
+          order.status === 'completed' ? '#16a34a' :
+          order.status === 'in_progress' ? '#2563eb' :
+          order.status === 'cancelled' ? '#dc2626' :
+          '#d97706'
+        };
+      `;
 
       const date = document.createElement('p');
       date.textContent = 'تاريخ الطلب: ' +
         new Date(order.created_at).toLocaleDateString('ar');
 
       [number, price, date].forEach(p => {
-  p.style.cssText = 'margin-top:8px;color:#74788b;font-size:14px';
-});
+        p.style.cssText =
+          'margin-top:8px;color:#74788b;font-size:14px';
+      });
 
       card.append(title, number, price, status, date);
+
+      // عرض التقييم السابق
+      if (order.rating !== null && order.rating !== undefined) {
+        const ratingInfo = document.createElement('p');
+        ratingInfo.textContent =
+          'تقييمك: ' + '⭐'.repeat(order.rating);
+
+        ratingInfo.style.cssText =
+          'margin-top:12px;font-weight:700;color:#d97706';
+
+        card.appendChild(ratingInfo);
+
+        if (order.review) {
+          const reviewInfo = document.createElement('p');
+          reviewInfo.textContent = 'تعليقك: ' + order.review;
+          reviewInfo.style.cssText =
+            'margin-top:8px;color:#555';
+
+          card.appendChild(reviewInfo);
+        }
+      }
+
+      // إظهار التقييم للطلبات المكتملة غير المقيمة
+      else if (order.status === 'completed') {
+        const reviewTitle = document.createElement('h4');
+        reviewTitle.textContent = 'قيّم الخدمة';
+        reviewTitle.style.marginTop = '15px';
+
+        const ratingSelect = document.createElement('select');
+        ratingSelect.style.cssText =
+          'width:100%;padding:12px;margin-top:8px;border:1px solid #ddd;border-radius:8px';
+
+        const defaultOption = document.createElement('option');
+        defaultOption.value = '';
+        defaultOption.textContent = 'اختر عدد النجوم';
+        ratingSelect.appendChild(defaultOption);
+
+        for (let i = 5; i >= 1; i--) {
+          const option = document.createElement('option');
+          option.value = i;
+          option.textContent = '⭐'.repeat(i) + ' (' + i + ')';
+          ratingSelect.appendChild(option);
+        }
+
+        const reviewInput = document.createElement('textarea');
+        reviewInput.placeholder = 'اكتب تعليقك على الخدمة (اختياري)';
+        reviewInput.maxLength = 1000;
+        reviewInput.style.cssText =
+          'width:100%;min-height:80px;padding:12px;margin-top:10px;border:1px solid #ddd;border-radius:8px;box-sizing:border-box';
+
+        const submitButton = document.createElement('button');
+        submitButton.textContent = 'إرسال التقييم';
+        submitButton.style.cssText =
+          'background:#635bff;color:white;border:0;padding:11px 20px;border-radius:8px;margin-top:10px;cursor:pointer;font-weight:700';
+
+        submitButton.addEventListener('click', async () => {
+          const rating = Number(ratingSelect.value);
+
+          if (!rating || rating < 1 || rating > 5) {
+            alert('يرجى اختيار عدد النجوم أولاً');
+            return;
+          }
+
+          submitButton.disabled = true;
+          submitButton.textContent = 'جاري إرسال التقييم...';
+
+          try {
+            const { error: reviewError } =
+              await supabaseClient.rpc('submit_order_review', {
+                p_order_id: order.id,
+                p_rating: rating,
+                p_review: reviewInput.value.trim()
+              });
+
+            if (reviewError) throw reviewError;
+
+            alert('تم إرسال تقييمك بنجاح');
+
+            await loadMyOrders();
+
+          } catch (err) {
+            console.error('خطأ إرسال التقييم:', err);
+            alert('تعذر إرسال التقييم: ' + err.message);
+
+            submitButton.disabled = false;
+            submitButton.textContent = 'إرسال التقييم';
+          }
+        });
+
+        card.append(
+          reviewTitle,
+          ratingSelect,
+          reviewInput,
+          submitButton
+        );
+      }
+
       list.appendChild(card);
     });
 
@@ -700,7 +809,8 @@ status.style.cssText = `
     console.error('خطأ تحميل الطلبات:', error);
     list.textContent = 'تعذر تحميل الطلبات: ' + error.message;
   }
-} 
+}
+
 function openProviderOrders(event) {
   event.preventDefault();
 
