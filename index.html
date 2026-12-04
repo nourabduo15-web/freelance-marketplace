@@ -2050,28 +2050,48 @@ if (reviewsError) {
   console.error('خطأ تحميل التعليقات:', reviewsError.message);
 }
 
-const grid = document.getElementById('servicesGrid');
-grid.innerHTML = '';
+const image = document.createElement('div');
+image.className = 'service-image image-purple';
 
-  data.forEach(service => {
-    const card = document.createElement('article');
-    card.className = 'service-card';
+let defaultImage =
+  'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800';
 
-    const image = document.createElement('div');
-    image.className = 'service-image image-purple';
+const serviceTitle = (service.title || '').toLowerCase();
 
-    if (service.image_url) {
-      const img = document.createElement('img');
-      img.src = service.image_url;
-      img.alt = service.title;
-      img.style.cssText = 'width:100%;height:100%;object-fit:cover';
-      image.appendChild(img);
-    } else {
-      image.textContent = '💼';
-    }
+if (
+  serviceTitle.includes('موقع') ||
+  serviceTitle.includes('برمجة') ||
+  serviceTitle.includes('تطوير')
+) {
+  defaultImage =
+    'https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=800';
+} else if (
+  serviceTitle.includes('تصميم') ||
+  serviceTitle.includes('شعار') ||
+  serviceTitle.includes('جرافيك')
+) {
+  defaultImage =
+    'https://images.unsplash.com/photo-1626785774573-4b799315345d?w=800';
+} else if (
+  serviceTitle.includes('كتابة') ||
+  serviceTitle.includes('محتوى') ||
+  serviceTitle.includes('ترجمة')
+) {
+  defaultImage =
+    'https://images.unsplash.com/photo-1455390582262-044cdead277a?w=800';
+}
 
-    const content = document.createElement('div');
-    content.className = 'service-content';
+const img = document.createElement('img');
+img.src = service.image_url || defaultImage;
+img.alt = service.title || 'صورة الخدمة';
+img.style.cssText =
+  'width:100%;height:100%;object-fit:cover';
+
+img.onerror = () => {
+  image.textContent = '💼';
+};
+
+image.appendChild(img);
 
     const seller = document.createElement('div');
     seller.className = 'seller';
