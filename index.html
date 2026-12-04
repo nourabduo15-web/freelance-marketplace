@@ -1526,6 +1526,7 @@ async function deleteAdminService(serviceId, servicePrice) {
     alert(error.message || 'تعذر إرسال الطلب. حاول مرة أخرى.');
   }
 } 
+
 async function loadServices() {
   const { data, error } = await supabaseClient
     .from('services')
@@ -1540,6 +1541,14 @@ async function loadServices() {
 
   // إذا لم توجد خدمات منشورة، نحتفظ بالبطاقات التجريبية
   if (!data || data.length === 0) return;
+
+  // تحميل تقييمات الخدمات
+  const { data: ratings, error: ratingsError } =
+    await supabaseClient.rpc('get_service_ratings');
+
+  if (ratingsError) {
+    console.error('خطأ تحميل التقييمات:', ratingsError.message);
+  }
 
   const grid = document.getElementById('servicesGrid');
   grid.innerHTML = '';
@@ -1579,7 +1588,31 @@ async function loadServices() {
 
     const description = document.createElement('p');
     description.textContent = service.description || '';
-    description.style.cssText = 'font-size:12px;color:#74788b;margin-bottom:12px';
+    description.style.cssText =
+      'font-size:12px;color:#74788b;margin-bottom:12px';
+
+    // عرض تقييم الخدمة
+    const ratingBox = document.createElement('div');
+    ratingBox.style.cssText =
+      'margin:8px 0 12px;font-size:13px;color:#8a6500';
+
+    const serviceRating = (ratings || []).find(
+      item => Number(item.service_id) === Number(service.id)
+    );
+
+    if (
+      serviceRating &&
+      Number(serviceRating.ratings_count) > 0
+    ) {
+      const average = Number(serviceRating.average_rating);
+      const count = Number(serviceRating.ratings_count);
+
+      ratingBox.textContent =
+        '⭐ ' + average.toFixed(1) +
+        ' من 5 (' + count + ' تقييم)';
+    } else {
+      ratingBox.textContent = 'لا توجد تقييمات بعد';
+    }
 
     const footer = document.createElement('div');
     footer.className = 'service-footer';
@@ -1593,21 +1626,30 @@ async function loadServices() {
 
     footer.append(label, price);
 
-const orderButton = document.createElement('button');
-orderButton.textContent = 'اطلب الخدمة';
-orderButton.className = 'btn btn-primary';
-orderButton.style.cssText = 'width:100%;margin-top:12px;cursor:pointer';
+    const orderButton = document.createElement('button');
+    orderButton.textContent = 'اطلب الخدمة';
+    orderButton.className = 'btn btn-primary';
+    orderButton.style.cssText =
+      'width:100%;margin-top:12px;cursor:pointer';
 
-orderButton.onclick = () => requestService(service.id);
+    orderButton.onclick = () => requestService(service.id);
 
-content.append(seller, title, description, footer, orderButton);
+    content.append(
+      seller,
+      title,
+      description,
+      ratingBox,
+      footer,
+      orderButton
+    );
+
     card.append(image, content);
     grid.appendChild(card);
   });
 }
 
 loadServices();
-  
+
 function searchServices(){
 const input=document.getElementById('searchInput');
 const query=input.value.trim().toLowerCase();
