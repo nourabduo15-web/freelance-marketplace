@@ -1343,6 +1343,32 @@ async function loadProjects() {
     return;
   }
 
+    let offersByProject = {};
+
+  if (isClient) {
+    const projectIds = projects.map(project => project.id);
+
+    const { data: offers, error: offersError } = await supabaseClient
+      .from('project_offers')
+      .select('*')
+      .in('project_id', projectIds)
+      .order('created_at', { ascending: false });
+
+    if (offersError) {
+      console.error(offersError);
+      list.textContent = 'تعذر تحميل عروض المحترفين: ' + offersError.message;
+      return;
+    }
+
+    (offers || []).forEach(offer => {
+      if (!offersByProject[offer.project_id]) {
+        offersByProject[offer.project_id] = [];
+      }
+
+      offersByProject[offer.project_id].push(offer);
+    });
+  }
+
   list.innerHTML = projects.map(project => {
     const statusLabels = {
       open: 'مفتوح لاستقبال العروض',
@@ -1382,6 +1408,33 @@ async function loadProjects() {
                 <p style="font-weight:bold;color:#12b886">
           الحالة: ${escapeProjectHTML(statusLabels[project.status] || project.status)}
         </p>
+
+                ${isClient && offersByProject[project.id]?.length ? `
+          <div style="margin-top:18px;border-top:1px solid #e5e7eb;padding-top:15px">
+            <h4 style="color:#635bff;margin-bottom:12px">
+              العروض المقدمة (${offersByProject[project.id].length})
+            </h4>
+
+            ${offersByProject[project.id].map(offer => `
+              <div style="background:#f8f9ff;border:1px solid #e5e7eb;border-radius:10px;padding:14px;margin-bottom:10px">
+                <p><strong>السعر المقترح:</strong> ${escapeProjectHTML(offer.price)} ${escapeProjectHTML(currencies[project.currency] || project.currency)}</p>
+                <p><strong>مدة التنفيذ:</strong> ${escapeProjectHTML(offer.delivery_days)} يومًا</p>
+                <p><strong>رسالة مقدم الخدمة:</strong></p>
+                <p>${escapeProjectHTML(offer.message || 'لا توجد رسالة')}</p>
+                <p><strong>حالة العرض:</strong> ${offer.status === 'pending' ? 'بانتظار المراجعة' : offer.status === 'accepted' ? 'تم قبول العرض' : 'مرفوض'}</p>
+
+                ${project.status === 'open' && offer.status === 'pending' ? `
+                  <button
+                    class="btn btn-primary"
+                    onclick="acceptProjectOffer(${Number(offer.id)})"
+                    style="width:100%;margin-top:10px">
+                    قبول هذا العرض
+                  </button>
+                ` : ''}
+              </div>
+            `).join('')}
+          </div>
+        ` : (isClient ? '<p style="margin-top:12px;color:#888">لا توجد عروض مقدمة حتى الآن.</p>' : '')}
 
         ${!isClient && project.status === 'open' ? `
           <button
@@ -1482,7 +1535,23 @@ document.getElementById('projectOfferForm').addEventListener('submit', async fun
     closeProjectOffer();
     loadProjects();
   }, 1200);
-});  
+}); 
+async function acceptProjectOffer(offerId) {
+  const { error } = await supabaseClient.rpc(
+    'accept_project_offer',
+    { p_offer_id: Number(offerId) }
+  );
+
+  if (error) {
+    console.error('Accept offer error:', error);
+    alert('تعذر قبول العرض: ' + error.message);
+    return;
+  }
+
+  alert('تم قبول العرض بنجاح، وتم تحويل المشروع إلى قيد التنفيذ.');
+
+  await loadProjects();
+}  
 function closeAdminPanel() {
   document.getElementById('adminModal').style.display = 'none';
 }
