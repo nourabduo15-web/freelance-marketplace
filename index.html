@@ -575,6 +575,31 @@ section.content-section{padding:40px 0}
     </form>
   </div>
 </div>
+<div id="projectOfferModal" style="display:none;position:fixed;inset:0;background:#17192399;z-index:10002;align-items:center;justify-content:center;padding:20px;overflow-y:auto">
+  <div style="background:white;width:100%;max-width:500px;padding:25px;border-radius:18px;position:relative;margin:auto">
+
+    <button onclick="closeProjectOffer()" style="position:absolute;left:15px;top:10px;border:none;background:none;font-size:25px">×</button>
+
+    <h2 style="color:#635bff;text-align:center;margin-bottom:20px">تقديم عرض للمشروع</h2>
+
+    <form id="projectOfferForm">
+      <input type="hidden" id="offerProjectId">
+
+      <label>السعر الذي تقترحه</label>
+      <input id="offerPrice" type="number" required min="1" step="0.01" placeholder="أدخل سعر عرضك" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:9px;margin:8px 0 15px">
+
+      <label>مدة التنفيذ بالأيام</label>
+      <input id="offerDeliveryDays" type="number" required min="1" max="365" placeholder="مثال: 7" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:9px;margin:8px 0 15px">
+
+      <label>رسالتك إلى العميل</label>
+      <textarea id="offerMessage" required maxlength="2000" rows="5" placeholder="اشرح خبرتك وكيف ستنفذ المشروع..." style="width:100%;padding:12px;border:1px solid #ddd;border-radius:9px;margin:8px 0 15px"></textarea>
+
+      <button id="projectOfferSubmit" type="submit" class="btn btn-primary" style="width:100%">إرسال العرض</button>
+
+      <p id="projectOfferStatus" style="text-align:center;margin-top:14px;font-size:13px"></p>
+    </form>
+  </div>
+</div>  
 <!-- نافذة لوحة إدارة إنجاز -->
 <div id="adminModal" style="display:none;position:fixed;inset:0;background:#17192399;z-index:10001;align-items:center;justify-content:center;padding:15px;overflow-y:auto">
   <div style="background:white;width:100%;max-width:750px;padding:22px;border-radius:18px;margin:auto">
@@ -1354,9 +1379,18 @@ async function loadProjects() {
 
         <p>مدة التنفيذ المطلوبة: ${escapeProjectHTML(project.deadline_days)} يومًا</p>
 
-        <p style="font-weight:bold;color:#12b886">
+                <p style="font-weight:bold;color:#12b886">
           الحالة: ${escapeProjectHTML(statusLabels[project.status] || project.status)}
         </p>
+
+        ${!isClient && project.status === 'open' ? `
+          <button
+            class="btn btn-primary"
+            onclick="openProjectOffer(${Number(project.id)})"
+            style="width:100%;margin-top:12px">
+            تقديم عرض على المشروع
+          </button>
+        ` : ''}
       </div>
     `;
   }).join('');
@@ -1379,7 +1413,76 @@ await loadActiveAdminServices();
     alert(error.message);
   }
 }
+function openProjectOffer(projectId) {
+  document.getElementById('offerProjectId').value = projectId;
+  document.getElementById('projectOfferModal').style.display = 'flex';
+  document.getElementById('projectOfferStatus').textContent = '';
+  document.getElementById('projectOfferForm').reset();
+  document.getElementById('offerProjectId').value = projectId;
+}
 
+function closeProjectOffer() {
+  document.getElementById('projectOfferModal').style.display = 'none';
+}
+document.getElementById('projectOfferForm').addEventListener('submit', async function(event) {
+  event.preventDefault();
+
+  const message = document.getElementById('projectOfferStatus');
+  const submitButton = document.getElementById('projectOfferSubmit');
+
+  const { data: sessionData, error: sessionError } =
+    await supabaseClient.auth.getSession();
+
+  if (sessionError || !sessionData.session) {
+    message.style.color = 'red';
+    message.textContent = 'يجب تسجيل الدخول أولًا.';
+    return;
+  }
+
+  const offer = {
+    project_id: Number(document.getElementById('offerProjectId').value),
+    provider_id: sessionData.session.user.id,
+    price: Number(document.getElementById('offerPrice').value),
+    delivery_days: Number(document.getElementById('offerDeliveryDays').value),
+    message: document.getElementById('offerMessage').value.trim(),
+    status: 'pending'
+  };
+
+  if (offer.price <= 0 || offer.delivery_days <= 0 || !offer.message) {
+    message.style.color = 'red';
+    message.textContent = 'يرجى التأكد من إدخال جميع بيانات العرض بشكل صحيح.';
+    return;
+  }
+
+  submitButton.disabled = true;
+  message.style.color = '#635bff';
+  message.textContent = 'جاري إرسال العرض...';
+
+  const { error } = await supabaseClient
+    .from('project_offers')
+    .insert([offer]);
+
+  submitButton.disabled = false;
+
+  if (error) {
+    console.error('Project offer error:', error);
+    message.style.color = 'red';
+    message.textContent = error.code === '23505'
+      ? 'لقد قدمت عرضًا على هذا المشروع من قبل.'
+      : 'تعذر إرسال العرض: ' + error.message;
+    return;
+  }
+
+  message.style.color = 'green';
+  message.textContent = 'تم إرسال عرضك بنجاح.';
+
+  document.getElementById('projectOfferForm').reset();
+
+  setTimeout(() => {
+    closeProjectOffer();
+    loadProjects();
+  }, 1200);
+});  
 function closeAdminPanel() {
   document.getElementById('adminModal').style.display = 'none';
 }
