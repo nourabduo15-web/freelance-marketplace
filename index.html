@@ -1324,8 +1324,29 @@ async function loadProjects() {
 
   if (isClient) {
     query = query.eq('client_id', userId);
-  } else {
+    } else {
     query = query.eq('status', 'open');
+  }
+
+  let { data: projects, error } = await query;
+
+  if (!isClient) {
+    const { data: acceptedProjects, error: acceptedError } =
+      await supabaseClient.rpc('get_provider_accepted_projects');
+
+    if (acceptedError) {
+      console.error(acceptedError);
+      list.textContent = 'تعذر تحميل المشاريع المقبولة: ' + acceptedError.message;
+      return;
+    }
+
+    projects = [
+      ...(acceptedProjects || []).map(project => ({
+        ...project,
+        providerAccepted: true
+      })),
+      ...(projects || [])
+    ];
   }
 
   const { data: projects, error } = await query;
@@ -1405,9 +1426,15 @@ async function loadProjects() {
 
         <p>مدة التنفيذ المطلوبة: ${escapeProjectHTML(project.deadline_days)} يومًا</p>
 
-                <p style="font-weight:bold;color:#12b886">
-          الحالة: ${escapeProjectHTML(statusLabels[project.status] || project.status)}
-        </p>
+                ${project.providerAccepted ? `
+  <p style="background:#e6f7ee;color:#16834a;padding:9px;border-radius:8px;font-weight:bold;margin:10px 0">
+    ✓ تم قبول عرضك على هذا المشروع
+  </p>
+` : ''}
+
+<p style="font-weight:bold;color:#12b886">
+  الحالة: ${escapeProjectHTML(statusLabels[project.status] || project.status)}
+</p>
 
                 ${isClient && offersByProject[project.id]?.length ? `
           <div style="margin-top:18px;border-top:1px solid #e5e7eb;padding-top:15px">
