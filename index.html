@@ -2046,9 +2046,15 @@ async function loadServices() {
 const { data: reviews, error: reviewsError } =
   await supabaseClient.rpc('get_service_reviews');
 
-if (reviewsError) {
-  console.error('خطأ تحميل التعليقات:', reviewsError.message);
-}
+const grid = document.getElementById('servicesGrid');
+grid.innerHTML = '';
+
+data.forEach(service => {
+  const card = document.createElement('article');
+  card.className = 'service-card';
+
+  const content = document.createElement('div');
+  content.className = 'service-content';
 
 const image = document.createElement('div');
 image.className = 'service-image image-purple';
