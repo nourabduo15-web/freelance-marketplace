@@ -1475,6 +1475,24 @@ async function loadProjects() {
     `;
   }).join('');
 }
+async function acceptProjectOffer(offerId) {
+  if (!confirm('هل أنت متأكد من قبول هذا العرض؟ سيتم رفض بقية العروض على المشروع.')) {
+    return;
+  }
+
+  const { error } = await supabaseClient.rpc('accept_project_offer', {
+    p_offer_id: Number(offerId)
+  });
+
+  if (error) {
+    console.error('Accept offer error:', error);
+    alert('تعذر قبول العرض: ' + error.message);
+    return;
+  }
+
+  alert('تم قبول العرض بنجاح، وتم إغلاق استقبال بقية العروض.');
+  await loadProjects();
+}  
 async function openAdminPanel() {
   const message = document.getElementById('adminMessage');
   const modal = document.getElementById('adminModal');
