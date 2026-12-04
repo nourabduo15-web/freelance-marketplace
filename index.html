@@ -998,8 +998,19 @@ const myOrdersLink = document.getElementById('myOrdersLink');
   session.user.user_metadata?.full_name ||
   session.user.email;
 
-adminButton.style.display =
-  data?.role === 'admin' ? 'inline-block' : 'none';
+providerOrdersLink.style.display =
+  data?.account_type === 'provider' ? 'inline-block' : 'none';
+
+// تحميل الطلبات الواردة تلقائيًا لمقدم الخدمة
+// إظهار الطلبات الواردة وتحميلها تلقائيًا
+if (data?.account_type === 'provider') {
+  const providerSection = document.getElementById('providerOrders');
+
+  if (providerSection) {
+    providerSection.style.display = 'block';
+    await loadProviderOrders();
+  }
+}
 
 myOrdersLink.style.display =
   data?.account_type === 'client' ? 'inline-block' : 'none';
