@@ -699,6 +699,7 @@ function openProviderOrders(event) {
 
   loadProviderOrders();
 }  
+
 async function loadProviderOrders() {
   const list = document.getElementById('providerOrdersList');
   list.textContent = 'جاري تحميل الطلبات...';
@@ -734,7 +735,8 @@ async function loadProviderOrders() {
       const status = document.createElement('p');
       const date = document.createElement('p');
 
-      card.style.cssText = 'background:#fff;padding:18px;margin:12px 0;border-radius:12px;border:1px solid #eee';
+      card.style.cssText =
+        'background:#fff;padding:18px;margin:12px 0;border-radius:12px;border:1px solid #eee';
 
       title.textContent = order.service?.title || 'خدمة محذوفة';
       number.textContent = 'رقم الطلب: ' + order.id;
@@ -747,14 +749,60 @@ async function loadProviderOrders() {
         cancelled: 'ملغي'
       };
 
-      status.textContent = 'الحالة: ' + (statuses[order.status] || order.status);
-      date.textContent = 'التاريخ: ' + new Date(order.created_at).toLocaleDateString('ar');
+      status.textContent =
+        'الحالة: ' + (statuses[order.status] || order.status);
+
+      date.textContent =
+        'التاريخ: ' + new Date(order.created_at).toLocaleDateString('ar');
 
       [number, price, status, date].forEach(p => {
-        p.style.cssText = 'margin-top:8px;color:#74788b;font-size:14px';
+        p.style.cssText =
+          'margin-top:8px;color:#74788b;font-size:14px';
       });
 
       card.append(title, number, price, status, date);
+
+      if (order.status === 'pending' || order.status === 'in_progress') {
+        const actionButton = document.createElement('button');
+
+        const newStatus =
+          order.status === 'pending' ? 'in_progress' : 'completed';
+
+        actionButton.textContent =
+          order.status === 'pending' ? 'بدء التنفيذ' : 'إكمال الطلب';
+
+        actionButton.style.cssText =
+          'margin-top:14px;padding:10px 18px;background:#635bff;color:white;border:0;border-radius:8px;cursor:pointer;font-weight:700';
+
+        actionButton.addEventListener('click', async () => {
+          actionButton.disabled = true;
+          actionButton.textContent = 'جاري التحديث...';
+
+          try {
+            const { error } = await supabaseClient.rpc(
+              'update_order_status',
+              {
+                p_order_id: order.id,
+                p_new_status: newStatus
+              }
+            );
+
+            if (error) throw error;
+
+            alert('تم تحديث حالة الطلب بنجاح');
+            await loadProviderOrders();
+
+          } catch (error) {
+            alert('تعذر تحديث الطلب: ' + error.message);
+            actionButton.disabled = false;
+            actionButton.textContent =
+              order.status === 'pending' ? 'بدء التنفيذ' : 'إكمال الطلب';
+          }
+        });
+
+        card.appendChild(actionButton);
+      }
+
       list.appendChild(card);
     });
 
@@ -762,7 +810,8 @@ async function loadProviderOrders() {
     console.error('خطأ تحميل الطلبات الواردة:', error);
     list.textContent = 'تعذر تحميل الطلبات: ' + error.message;
   }
-}  
+}
+
 async function updateAuthUI(session) {
   const buttons = document.querySelectorAll('#navActions > button');
   const userArea = document.getElementById('userArea');
