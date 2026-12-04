@@ -514,8 +514,13 @@ section.content-section{padding:40px 0}
       <label>السعر بالدولار ($)</label>
       <input id="servicePrice" type="number" required min="1" step="0.01" placeholder="مثال: 15" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:9px;margin:8px 0 15px">
 
-      <label>رابط صورة الخدمة (اختياري)</label>
-      <input id="serviceImage" type="url" placeholder="https://example.com/image.jpg" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:9px;margin:8px 0 15px">
+      <label>صورة الخدمة (اختياري)</label>
+<input
+  id="serviceImage"
+  type="file"
+  accept="image/jpeg,image/png,image/webp"
+  style="width:100%;padding:12px;border:1px solid #ddd;border-radius:9px;margin:8px 0 15px"
+>
 
       <button id="addServiceSubmit" type="submit" class="btn btn-primary" style="width:100%">إرسال الخدمة للمراجعة</button>
 
