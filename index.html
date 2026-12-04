@@ -154,6 +154,17 @@ section.content-section{padding:40px 0}
    style="display:none;color:#12b886;font-weight:700;text-decoration:none">
   الطلبات الواردة
 </a>
+<a href="#projects" id="projectsLink"
+   onclick="openProjects(event)"
+   style="display:none;color:#635bff;font-weight:700;text-decoration:none">
+  مشاريعي
+</a>
+
+<a href="#projects" id="availableProjectsLink"
+   onclick="openProjects(event)"
+   style="display:none;color:#12b886;font-weight:700;text-decoration:none">
+  المشاريع المتاحة
+</a>    
 <button id="adminButton" class="btn btn-primary"
   style="display:none"
   onclick="openAdminPanel()">
@@ -423,7 +434,18 @@ section.content-section{padding:40px 0}
     جاري تحميل الطلبات...
   </div>
 </section>
+<section class="content-section container" id="projects" style="display:none">
+  <div class="section-heading">
+    <div>
+      <h2 id="projectsHeading">المشاريع المتاحة</h2>
+      <p id="projectsDescription">اكتشف المشاريع المنشورة وقدم عروضك</p>
+    </div>
+    <button id="createProjectButton" class="btn btn-primary"
+      onclick="openCreateProject()">+ نشر مشروع</button>
+  </div>
 
+  <div id="projectsList">جاري تحميل المشاريع...</div>
+</section>
 <section class="content-section container" id="how">
 <div class="section-heading">
 <div>
@@ -976,8 +998,12 @@ async function updateAuthUI(session) {
   const userArea = document.getElementById('userArea');
   const userName = document.getElementById('userName');
   const adminButton = document.getElementById('adminButton');
-const myOrdersLink = document.getElementById('myOrdersLink');
+  const myOrdersLink = document.getElementById('myOrdersLink');
   const providerOrdersLink = document.getElementById('providerOrdersLink');
+  const projectsLink = document.getElementById('projectsLink');
+  const availableProjectsLink = document.getElementById('availableProjectsLink');
+  const createProjectButton = document.getElementById('createProjectButton');
+
   if (!session) {
     const { data } = await supabaseClient.auth.getSession();
     session = data?.session;
@@ -994,49 +1020,49 @@ const myOrdersLink = document.getElementById('myOrdersLink');
       .maybeSingle();
 
     userName.textContent =
-  data?.full_name ||
-  session.user.user_metadata?.full_name ||
-  session.user.email;
+      data?.full_name ||
+      session.user.user_metadata?.full_name ||
+      session.user.email;
 
-// إظهار لوحة الإدارة لحساب المدير فقط
-adminButton.style.display =
-  data?.role === 'admin' ? 'inline-block' : 'none';
+    adminButton.style.display =
+      data?.role === 'admin' ? 'inline-block' : 'none';
 
-providerOrdersLink.style.display =
-  data?.account_type === 'provider' ? 'inline-block' : 'none';
+    providerOrdersLink.style.display =
+      data?.account_type === 'provider' ? 'inline-block' : 'none';
 
-// تحميل الطلبات الواردة تلقائيًا لمقدم الخدمة
-// إظهار الطلبات الواردة وتحميلها تلقائيًا
-if (data?.account_type === 'provider') {
-  const providerSection = document.getElementById('providerOrders');
+    myOrdersLink.style.display =
+      data?.account_type === 'client' ? 'inline-block' : 'none';
 
-  if (providerSection) {
-    providerSection.style.display = 'block';
-    await loadProviderOrders();
+    projectsLink.style.display =
+      data?.account_type === 'client' ? 'inline-block' : 'none';
+
+    availableProjectsLink.style.display =
+      data?.account_type === 'provider' ? 'inline-block' : 'none';
+
+    createProjectButton.style.display =
+      data?.account_type === 'client' ? 'inline-block' : 'none';
+
+    if (data?.account_type === 'provider') {
+      const providerSection = document.getElementById('providerOrders');
+
+      if (providerSection) {
+        providerSection.style.display = 'block';
+        await loadProviderOrders();
+      }
+    }
+
+  } else {
+    buttons.forEach(button => button.style.display = '');
+    userArea.style.display = 'none';
+    userName.textContent = '';
+    adminButton.style.display = 'none';
+    myOrdersLink.style.display = 'none';
+    providerOrdersLink.style.display = 'none';
+    projectsLink.style.display = 'none';
+    availableProjectsLink.style.display = 'none';
+    createProjectButton.style.display = 'none';
   }
 }
-
-myOrdersLink.style.display =
-  data?.account_type === 'client' ? 'inline-block' : 'none';
-
-providerOrdersLink.style.display =
-  data?.account_type === 'provider' ? 'inline-block' : 'none';
-
-} else {
-  buttons.forEach(button => button.style.display = '');
-  userArea.style.display = 'none';
-  userName.textContent = '';
-  adminButton.style.display = 'none';
-  myOrdersLink.style.display = 'none';
-  providerOrdersLink.style.display = 'none';
-}
-}
-
-supabaseClient.auth.onAuthStateChange((event, session) => {
-  setTimeout(() => {
-    updateAuthUI(session);
-  }, 0);
-});
 
 // فحص حالة المستخدم عند فتح الموقع
 (async function initAuth() {
