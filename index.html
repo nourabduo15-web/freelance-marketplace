@@ -998,6 +998,10 @@ const myOrdersLink = document.getElementById('myOrdersLink');
   session.user.user_metadata?.full_name ||
   session.user.email;
 
+// إظهار لوحة الإدارة لحساب المدير فقط
+adminButton.style.display =
+  data?.role === 'admin' ? 'inline-block' : 'none';
+
 providerOrdersLink.style.display =
   data?.account_type === 'provider' ? 'inline-block' : 'none';
 
