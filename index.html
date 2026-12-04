@@ -523,7 +523,58 @@ section.content-section{padding:40px 0}
     </form>
   </div>
 </div>
+<div id="createProjectModal" style="display:none;position:fixed;inset:0;background:#17192399;z-index:10001;align-items:center;justify-content:center;padding:20px;overflow-y:auto">
+  <div style="background:white;width:100%;max-width:500px;padding:25px;border-radius:18px;position:relative;margin:auto">
 
+    <button onclick="closeCreateProject()" style="position:absolute;left:15px;top:10px;border:none;background:none;font-size:25px">×</button>
+
+    <h2 style="color:#635bff;text-align:center;margin-bottom:20px">نشر مشروع جديد</h2>
+
+    <form id="createProjectForm">
+
+      <label>عنوان المشروع</label>
+      <input id="projectTitle" type="text" required maxlength="150" placeholder="مثال: تصميم وتطوير موقع إلكتروني" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:9px;margin:8px 0 15px">
+
+      <label>تصنيف المشروع</label>
+      <select id="projectCategory" required style="width:100%;padding:12px;border:1px solid #ddd;border-radius:9px;margin:8px 0 15px">
+        <option value="">اختر التصنيف</option>
+        <option value="البرمجة والتطوير">البرمجة والتطوير</option>
+        <option value="التصميم">التصميم</option>
+        <option value="الكتابة والترجمة">الكتابة والترجمة</option>
+        <option value="التسويق الإلكتروني">التسويق الإلكتروني</option>
+        <option value="الفيديو والصوت">الفيديو والصوت</option>
+        <option value="الأعمال والاستشارات">الأعمال والاستشارات</option>
+        <option value="البيانات والذكاء الاصطناعي">البيانات والذكاء الاصطناعي</option>
+        <option value="العروض التقديمية">العروض التقديمية</option>
+        <option value="أخرى">أخرى</option>
+      </select>
+
+      <label>وصف المشروع والتفاصيل المطلوبة</label>
+      <textarea id="projectDescription" required maxlength="5000" rows="5" placeholder="اشرح المطلوب والنتيجة التي تتوقعها من مقدم الخدمة..." style="width:100%;padding:12px;border:1px solid #ddd;border-radius:9px;margin:8px 0 15px"></textarea>
+
+      <label>الميزانية من</label>
+      <input id="projectBudgetMin" type="number" required min="1" step="0.01" placeholder="مثال: 50" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:9px;margin:8px 0 15px">
+
+      <label>الميزانية إلى</label>
+      <input id="projectBudgetMax" type="number" required min="1" step="0.01" placeholder="مثال: 150" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:9px;margin:8px 0 15px">
+
+      <label>العملة</label>
+      <select id="projectCurrency" required style="width:100%;padding:12px;border:1px solid #ddd;border-radius:9px;margin:8px 0 15px">
+        <option value="USD">الدولار الأمريكي ($)</option>
+        <option value="SAR">الريال السعودي (ر.س)</option>
+        <option value="EGP">الجنيه المصري (ج.م)</option>
+      </select>
+
+      <label>مدة التنفيذ المطلوبة (بالأيام)</label>
+      <input id="projectDeadline" type="number" required min="1" max="365" placeholder="مثال: 10" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:9px;margin:8px 0 15px">
+
+      <button id="createProjectSubmit" type="submit" class="btn btn-primary" style="width:100%">نشر المشروع</button>
+
+      <p id="createProjectMessage" style="text-align:center;margin-top:14px;font-size:13px"></p>
+
+    </form>
+  </div>
+</div>
 <!-- نافذة لوحة إدارة إنجاز -->
 <div id="adminModal" style="display:none;position:fixed;inset:0;background:#17192399;z-index:10001;align-items:center;justify-content:center;padding:15px;overflow-y:auto">
   <div style="background:white;width:100%;max-width:750px;padding:22px;border-radius:18px;margin:auto">
