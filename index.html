@@ -2119,6 +2119,77 @@ async function deleteAdminService(serviceId, servicePrice) {
     message.textContent = 'تعذر حذف الخدمة: ' + error.message;
   }
 }
+  
+let selectedPaymentService = null;
+
+function showPaymentDetails() {
+  const method = document.getElementById('paymentMethod').value;
+  const details = document.getElementById('paymentDetails');
+  const instructions = document.getElementById('paymentInstructions');
+
+  if (!method) {
+    details.style.display = 'none';
+    return;
+  }
+
+  details.style.display = 'block';
+
+  if (method === 'usdt_trc20') {
+    instructions.innerHTML =
+      '<strong>USDT - شبكة TRC20 فقط</strong><br>' +
+      '<span dir="ltr">TMx4rkGsv8ohMujhrmtiihHpH4LRvmwh5W</span><br>' +
+      'تأكد من اختيار شبكة TRC20 قبل التحويل.';
+  } else if (method === 'vodafone_cash') {
+    instructions.innerHTML =
+      '<strong>Vodafone Cash</strong><br>' +
+      '<span dir="ltr">01069362330</span>';
+  } else if (method === 'instapay') {
+    instructions.innerHTML =
+      '<strong>InstaPay</strong><br>' +
+      '<span dir="ltr">nourabduo@instapay</span><br>' +
+      '<a href="https://ipn.eg/S/nourabduo/instapay/35oIXJ" target="_blank" rel="noopener">افتح رابط التحويل عبر InstaPay</a>';
+  }
+}
+
+async function copyPaymentDetails() {
+  const method = document.getElementById('paymentMethod').value;
+
+  const values = {
+    usdt_trc20: 'TMx4rkGsv8ohMujhrmtiihHpH4LRvmwh5W',
+    vodafone_cash: '01069362330',
+    instapay: 'nourabduo@instapay'
+  };
+
+  if (!values[method]) return;
+
+  try {
+    await navigator.clipboard.writeText(values[method]);
+    alert('تم نسخ بيانات الدفع.');
+  } catch (error) {
+    alert('تعذر النسخ تلقائيًا. يمكنك تحديد البيانات ونسخها يدويًا.');
+  }
+}
+
+function closePaymentModal() {
+  document.getElementById('paymentModal').style.display = 'none';
+}
+
+function openPaymentModal(service) {
+  selectedPaymentService = service;
+
+  document.getElementById('paymentServiceName').textContent =
+    service.title;
+
+  document.getElementById('paymentServicePrice').textContent =
+    'المبلغ المطلوب: ' + Number(service.price).toFixed(2) + ' $';
+
+  document.getElementById('paymentMethod').value = '';
+  document.getElementById('paymentProof').value = '';
+  document.getElementById('paymentDetails').style.display = 'none';
+
+  document.getElementById('paymentModal').style.display = 'flex';
+      }
+  
  async function requestService(serviceId) {
   try {
     const { data: sessionData } =
