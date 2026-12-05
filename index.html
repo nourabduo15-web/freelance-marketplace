@@ -2067,6 +2067,7 @@ async function deleteAdminService(serviceId, servicePrice) {
   }
 } 
 
+
 async function loadServices() {
   const { data, error } = await supabaseClient
     .from('services')
@@ -2079,248 +2080,298 @@ async function loadServices() {
     return;
   }
 
-  // إذا لم توجد خدمات منشورة، نحتفظ بالبطاقات التجريبية
   if (!data || data.length === 0) return;
-// تحميل أسماء مقدمي الخدمات
-const sellerIds = [
-  ...new Set(data.map(service => service.seller_id).filter(Boolean))
-];
 
-let sellersData = [];
+  // تحميل أسماء مقدمي الخدمات
+  const sellerIds = [
+    ...new Set(data.map(service => service.seller_id).filter(Boolean))
+  ];
 
-if (sellerIds.length > 0) {
-  const { data: profilesData, error: profilesError } =
-    await supabaseClient
-      .from('profiles')
-      .select('id, full_name, avatar_url')
-      .in('id', sellerIds);
+  let sellersData = [];
 
-  if (profilesError) {
-    console.error('خطأ تحميل أسماء مقدمي الخدمات:', profilesError.message);
-  } else {
-    sellersData = profilesData || [];
+  if (sellerIds.length > 0) {
+    const { data: profilesData, error: profilesError } =
+      await supabaseClient
+        .from('profiles')
+        .select('id, full_name, avatar_url')
+        .in('id', sellerIds);
+
+    if (profilesError) {
+      console.error('خطأ تحميل أسماء مقدمي الخدمات:', profilesError.message);
+    } else {
+      sellersData = profilesData || [];
+    }
   }
-}
+
   // تحميل تقييمات الخدمات
   const { data: ratings, error: ratingsError } =
     await supabaseClient.rpc('get_service_ratings');
 
   if (ratingsError) {
-  console.error('خطأ تحميل التقييمات:', ratingsError.message);
-}
+    console.error('خطأ تحميل التقييمات:', ratingsError.message);
+  }
 
-// تحميل تعليقات العملاء
-const { data: reviews, error: reviewsError } =
-  await supabaseClient.rpc('get_service_reviews');
+  // تحميل تعليقات العملاء
+  const { data: reviews, error: reviewsError } =
+    await supabaseClient.rpc('get_service_reviews');
 
-const grid = document.getElementById('servicesGrid');
-grid.innerHTML = '';
+  if (reviewsError) {
+    console.error('خطأ تحميل التعليقات:', reviewsError.message);
+  }
 
-data.forEach(service => {
-  const card = document.createElement('article');
-  card.className = 'service-card';
+  const grid = document.getElementById('servicesGrid');
 
-  const content = document.createElement('div');
-  content.className = 'service-content';
+  if (!grid) return;
 
-const image = document.createElement('div');
-image.className = 'service-image image-purple';
+  grid.innerHTML = '';
 
-let defaultImage =
-  'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800';
+  data.forEach(service => {
+    const card = document.createElement('article');
+    card.className = 'service-card';
 
-const serviceTitle = (service.title || '').toLowerCase();
+    const content = document.createElement('div');
+    content.className = 'service-content';
 
-if (
-  serviceTitle.includes('موقع') ||
-  serviceTitle.includes('برمجة') ||
-  serviceTitle.includes('تطوير')
-) {
-  defaultImage =
-    'https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=800';
-} else if (
-  serviceTitle.includes('تصميم') ||
-  serviceTitle.includes('شعار') ||
-  serviceTitle.includes('جرافيك')
-) {
-  defaultImage =
-    'https://images.unsplash.com/photo-1626785774573-4b799315345d?w=800';
-} else if (
-  serviceTitle.includes('كتابة') ||
-  serviceTitle.includes('محتوى') ||
-  serviceTitle.includes('ترجمة')
-) {
-  defaultImage =
-    'https://images.unsplash.com/photo-1455390582262-044cdead277a?w=800';
-}
+    // =========================
+    // صورة الخدمة
+    // =========================
 
-const img = document.createElement('img');
-img.src = service.image_url || defaultImage;
-img.alt = service.title || 'صورة الخدمة';
-img.style.cssText =
-  'width:100%;height:100%;object-fit:cover';
+    const image = document.createElement('div');
+    image.className = 'service-image image-purple';
 
-img.onerror = () => {
-  image.textContent = '💼';
-};
+    image.style.cssText =
+      'height:190px;overflow:hidden;border-radius:12px;background:#f1efff;display:flex;align-items:center;justify-content:center';
 
-image.appendChild(img);
+    const img = document.createElement('img');
+
+    const defaultImage =
+      'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800';
+
+    img.src = service.image_url || defaultImage;
+    img.alt = service.title || 'صورة الخدمة';
+
+    img.style.cssText =
+      'width:100%;height:100%;object-fit:cover;display:block';
+
+    img.onerror = function() {
+      if (this.dataset.fallback) {
+        this.remove();
+        image.textContent = '💼';
+        image.style.fontSize = '55px';
+        return;
+      }
+
+      this.dataset.fallback = 'true';
+      this.src = defaultImage;
+    };
+
+    image.appendChild(img);
+
+    // =========================
+    // بيانات مقدم الخدمة
+    // =========================
 
     const seller = document.createElement('div');
-seller.className = 'seller';
+    seller.className = 'seller';
 
-const sellerProfile = sellersData.find(
-  profile => profile.id === service.seller_id
-);
+    const sellerProfile = sellersData.find(
+      profile => profile.id === service.seller_id
+    );
 
-const sellerName = document.createElement('div');
-sellerName.className = 'seller-name';
-sellerName.textContent = sellerProfile?.full_name || 'مقدم خدمة';
+    const sellerName = document.createElement('div');
+    sellerName.className = 'seller-name';
+    sellerName.textContent =
+      sellerProfile?.full_name || 'مقدم خدمة';
 
-const sellerLevel = document.createElement('div');
-sellerLevel.className = 'seller-level';
-sellerLevel.textContent = 'خدمة منشورة';
+    const sellerLevel = document.createElement('div');
+    sellerLevel.className = 'seller-level';
+    sellerLevel.textContent = 'خدمة منشورة';
 
-const sellerInfo = document.createElement('div');
-sellerInfo.append(sellerName, sellerLevel);
+    const sellerInfo = document.createElement('div');
+    sellerInfo.append(sellerName, sellerLevel);
 
-const avatar = document.createElement('div');
-avatar.className = 'avatar';
+    const avatar = document.createElement('div');
+    avatar.className = 'avatar';
 
-if (sellerProfile?.avatar_url) {
-  const avatarImage = document.createElement('img');
-  avatarImage.src = sellerProfile.avatar_url;
-  avatarImage.alt = sellerName.textContent;
-  avatarImage.style.cssText =
-    'width:100%;height:100%;object-fit:cover;border-radius:50%';
+    if (sellerProfile?.avatar_url) {
+      const avatarImage = document.createElement('img');
 
-  avatar.appendChild(avatarImage);
-} else {
-  avatar.textContent =
-    (sellerName.textContent || 'مقدم خدمة').trim().substring(0, 2);
-}
+      avatarImage.src = sellerProfile.avatar_url;
+      avatarImage.alt = sellerName.textContent;
 
-seller.append(avatar, sellerInfo);
+      avatarImage.style.cssText =
+        'width:100%;height:100%;object-fit:cover;border-radius:50%';
+
+      avatarImage.onerror = function() {
+        this.remove();
+        avatar.textContent =
+          sellerName.textContent.trim().substring(0, 2);
+      };
+
+      avatar.appendChild(avatarImage);
+    } else {
+      avatar.textContent =
+        sellerName.textContent.trim().substring(0, 2);
+    }
+
+    seller.append(avatar, sellerInfo);
+
+    // =========================
+    // عنوان الخدمة
+    // =========================
 
     const title = document.createElement('h3');
-    title.textContent = service.title;
+    title.textContent = service.title || 'خدمة بدون عنوان';
+
+    // =========================
+    // وصف الخدمة
+    // =========================
 
     const description = document.createElement('p');
-description.textContent = service.description || '';
-description.style.cssText =
-  'font-size:13px;line-height:1.9;color:#74788b;margin-bottom:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;max-height:74px;min-height:74px';
-    // عرض تقييم الخدمة والتعليقات
-const ratingBox = document.createElement('div');
-ratingBox.style.cssText =
-  'margin:8px 0 12px;font-size:13px;color:#8a6500';
 
-const serviceRating = (ratings || []).find(
-  item => Number(item.service_id) === Number(service.id)
-);
+    description.textContent = service.description || '';
 
-if (
-  serviceRating &&
-  Number(serviceRating.ratings_count) > 0
-) {
-  const average = Number(serviceRating.average_rating);
-  const count = Number(serviceRating.ratings_count);
+    description.style.cssText =
+      'font-size:13px;line-height:1.9;color:#74788b;margin-bottom:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;max-height:74px;min-height:74px';
 
-  ratingBox.textContent =
-    '⭐ ' + average.toFixed(1) +
-    ' من 5 (' + count + ' تقييم) - عرض التعليقات';
+    // =========================
+    // تقييمات الخدمة
+    // =========================
 
-  ratingBox.style.cursor = 'pointer';
-  ratingBox.style.textDecoration = 'underline';
+    const ratingBox = document.createElement('div');
 
-  ratingBox.onclick = () => {
-    const serviceReviews = (reviews || []).filter(
+    ratingBox.style.cssText =
+      'margin:8px 0 12px;font-size:13px;color:#8a6500';
+
+    const serviceRating = (ratings || []).find(
       item => Number(item.service_id) === Number(service.id)
     );
 
-    const reviewWindow = document.createElement('div');
+    if (
+      serviceRating &&
+      Number(serviceRating.ratings_count) > 0
+    ) {
+      const average = Number(serviceRating.average_rating);
+      const count = Number(serviceRating.ratings_count);
 
-    reviewWindow.style.cssText =
-      'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99999;display:flex;align-items:center;justify-content:center;padding:15px';
+      ratingBox.textContent =
+        '⭐ ' + average.toFixed(1) +
+        ' من 5 (' + count + ' تقييم) - عرض التعليقات';
 
-    const reviewContent = document.createElement('div');
+      ratingBox.style.cursor = 'pointer';
+      ratingBox.style.textDecoration = 'underline';
 
-    reviewContent.style.cssText =
-      'background:white;width:100%;max-width:450px;max-height:80vh;overflow-y:auto;padding:22px;border-radius:14px;direction:rtl';
+      ratingBox.onclick = () => {
+        const serviceReviews = (reviews || []).filter(
+          item => Number(item.service_id) === Number(service.id)
+        );
 
-    const heading = document.createElement('h3');
-    heading.textContent = 'تقييمات العملاء';
-    heading.style.marginBottom = '15px';
+        const reviewWindow = document.createElement('div');
 
-    reviewContent.appendChild(heading);
+        reviewWindow.style.cssText =
+          'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99999;display:flex;align-items:center;justify-content:center;padding:15px';
 
-    if (serviceReviews.length === 0) {
-      const empty = document.createElement('p');
-      empty.textContent = 'لا توجد تعليقات مكتوبة لهذه الخدمة.';
-      reviewContent.appendChild(empty);
+        const reviewContent = document.createElement('div');
+
+        reviewContent.style.cssText =
+          'background:white;width:100%;max-width:450px;max-height:80vh;overflow-y:auto;padding:22px;border-radius:14px;direction:rtl';
+
+        const heading = document.createElement('h3');
+        heading.textContent = 'تقييمات العملاء';
+        heading.style.marginBottom = '15px';
+
+        reviewContent.appendChild(heading);
+
+        if (serviceReviews.length === 0) {
+          const empty = document.createElement('p');
+          empty.textContent =
+            'لا توجد تعليقات مكتوبة لهذه الخدمة.';
+
+          reviewContent.appendChild(empty);
+        }
+
+        serviceReviews.forEach(item => {
+          const reviewCard = document.createElement('div');
+
+          reviewCard.style.cssText =
+            'padding:12px;margin-bottom:12px;background:#fffbea;border:1px solid #f5e6a8;border-radius:9px';
+
+          const stars = document.createElement('p');
+
+          stars.textContent =
+            '⭐'.repeat(Number(item.rating)) +
+            ' (' + item.rating + '/5)';
+
+          const comment = document.createElement('p');
+
+          comment.textContent = item.review || '';
+          comment.style.cssText =
+            'margin-top:8px;line-height:1.8;color:#555';
+
+          reviewCard.append(stars, comment);
+          reviewContent.appendChild(reviewCard);
+        });
+
+        const closeButton = document.createElement('button');
+
+        closeButton.textContent = 'إغلاق';
+        closeButton.className = 'btn btn-primary';
+        closeButton.style.cssText =
+          'width:100%;margin-top:12px';
+
+        closeButton.onclick = () => reviewWindow.remove();
+
+        reviewContent.appendChild(closeButton);
+        reviewWindow.appendChild(reviewContent);
+
+        reviewWindow.onclick = event => {
+          if (event.target === reviewWindow) {
+            reviewWindow.remove();
+          }
+        };
+
+        document.body.appendChild(reviewWindow);
+      };
+
+    } else {
+      ratingBox.textContent = 'لا توجد تقييمات بعد';
     }
 
-    serviceReviews.forEach(item => {
-      const reviewCard = document.createElement('div');
+    // =========================
+    // السعر
+    // =========================
 
-      reviewCard.style.cssText =
-        'padding:12px;margin-bottom:12px;background:#fffbea;border:1px solid #f5e6a8;border-radius:9px';
-
-      const stars = document.createElement('p');
-      stars.textContent =
-        '⭐'.repeat(Number(item.rating)) +
-        ' (' + item.rating + '/5)';
-
-      const comment = document.createElement('p');
-      comment.textContent = item.review;
-      comment.style.cssText =
-        'margin-top:8px;line-height:1.8;color:#555';
-
-      reviewCard.append(stars, comment);
-      reviewContent.appendChild(reviewCard);
-    });
-
-    const closeButton = document.createElement('button');
-    closeButton.textContent = 'إغلاق';
-    closeButton.className = 'btn btn-primary';
-    closeButton.style.cssText = 'width:100%;margin-top:12px';
-
-    closeButton.onclick = () => reviewWindow.remove();
-
-    reviewContent.appendChild(closeButton);
-    reviewWindow.appendChild(reviewContent);
-
-    reviewWindow.onclick = event => {
-      if (event.target === reviewWindow) {
-        reviewWindow.remove();
-      }
-    };
-
-    document.body.appendChild(reviewWindow);
-  };
-
-} else {
-  ratingBox.textContent = 'لا توجد تقييمات بعد';
-}
-
-const footer = document.createElement('div');
-footer.className = 'service-footer';
+    const footer = document.createElement('div');
+    footer.className = 'service-footer';
 
     const label = document.createElement('small');
     label.textContent = 'يبدأ من';
 
     const price = document.createElement('div');
     price.className = 'price';
-    price.textContent = Number(service.price).toFixed(2) + '$';
+
+    price.textContent =
+      Number(service.price).toFixed(2) + '$';
 
     footer.append(label, price);
 
+    // =========================
+    // زر طلب الخدمة
+    // =========================
+
     const orderButton = document.createElement('button');
+
     orderButton.textContent = 'اطلب الخدمة';
     orderButton.className = 'btn btn-primary';
+
     orderButton.style.cssText =
       'width:100%;margin-top:12px;cursor:pointer';
 
     orderButton.onclick = () => requestService(service.id);
+
+    // =========================
+    // تجميع بطاقة الخدمة
+    // =========================
 
     content.append(
       seller,
@@ -2332,11 +2383,13 @@ footer.className = 'service-footer';
     );
 
     card.append(image, content);
+
     grid.appendChild(card);
   });
 }
 
 loadServices();
+
 
 function searchServices(){
 const input=document.getElementById('searchInput');
