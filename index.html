@@ -147,6 +147,92 @@ section.content-section{padding:40px 0}
   padding: 25px;
   border-radius: 15px;
 }  
+ /* تحسين شكل نافذة تفاصيل الخدمة */
+#serviceDetailsModal .modal-content {
+  max-width: 750px;
+  width: 92%;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #fff !important;
+  padding: 28px;
+  border-radius: 22px;
+  box-shadow: 0 20px 60px rgba(0,0,0,.25);
+  border: 1px solid #eee;
+  animation: detailsAppear .3s ease;
+}
+
+#serviceDetailsContent {
+  color: #171923;
+  text-align: right;
+}
+
+#serviceDetailsContent img {
+  width: 100%;
+  height: 300px;
+  object-fit: cover;
+  border-radius: 16px;
+  margin: 15px 0 22px;
+}
+
+#serviceDetailsContent h2 {
+  font-size: 25px;
+  color: #171923;
+  margin: 15px 0;
+  line-height: 1.7;
+}
+
+#serviceDetailsContent h3 {
+  color: #635bff;
+  margin: 18px 0 10px;
+}
+
+#serviceDetailsContent p {
+  line-height: 2;
+  color: #626579;
+}
+
+#serviceDetailsContent button {
+  border: none;
+  border-radius: 12px;
+  padding: 14px;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: .2s;
+}
+
+#serviceDetailsContent button:hover {
+  background: #5147dc;
+  transform: translateY(-2px);
+}
+
+@keyframes detailsAppear {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media(max-width:550px) {
+  #serviceDetailsModal .modal-content {
+    width: 94%;
+    padding: 18px;
+    border-radius: 17px;
+  }
+
+  #serviceDetailsContent img {
+    height: 210px;
+  }
+
+  #serviceDetailsContent h2 {
+    font-size: 21px;
+  }
+} 
 </style>
 </head>
 
