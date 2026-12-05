@@ -2087,7 +2087,12 @@ function openServiceDetails(service, sellerProfile, serviceRating, serviceReview
   const modal = document.getElementById('serviceDetailsModal');
   const content = document.getElementById('serviceDetailsContent');
 
-  if (!modal || !content) return;
+  if (!modal || !content) {
+  alert('لم يتم العثور على نافذة التفاصيل أو محتواها');
+  return;
+}
+
+alert('تم العثور على نافذة التفاصيل');
 
   content.innerHTML = '';
 
