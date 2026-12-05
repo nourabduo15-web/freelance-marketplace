@@ -2507,27 +2507,6 @@ card.append(image, content);
 card.style.cursor = 'pointer';
 
 card.addEventListener('click', (event) => {
-  alert('تم الضغط على بطاقة الخدمة');
-
-  if (event.target.closest('button, a')) {
-    return;
-  }
-
-  const serviceRating = (ratings || []).find(
-    item => Number(item.service_id) === Number(service.id)
-  );
-
-  const serviceReviews = (reviews || []).filter(
-    item => Number(item.service_id) === Number(service.id)
-  );
-
-  openServiceDetails(
-    service,
-    sellerProfile,
-    serviceRating,
-    serviceReviews
-  );
-});
   // تجاهل الضغط على الأزرار والروابط داخل البطاقة
   if (event.target.closest('button, a')) {
     return;
