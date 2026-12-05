@@ -2499,9 +2499,37 @@ async function loadServices() {
       orderButton
     );
 
-    card.append(image, content);
+    
+card.append(image, content);
 
-    grid.appendChild(card);
+// فتح تفاصيل الخدمة عند الضغط على البطاقة
+card.style.cursor = 'pointer';
+
+card.onclick = () => {
+  const serviceRating = (ratings || []).find(
+    item => Number(item.service_id) === Number(service.id)
+  );
+
+  const serviceReviews = (reviews || []).filter(
+    item => Number(item.service_id) === Number(service.id)
+  );
+
+  openServiceDetails(
+    service,
+    sellerProfile,
+    serviceRating,
+    serviceReviews
+  );
+};
+
+// منع زر الطلب من فتح التفاصيل
+orderButton.onclick = (event) => {
+  event.stopPropagation();
+  requestService(service.id);
+};
+
+grid.appendChild(card);
+
   });
 }
 
