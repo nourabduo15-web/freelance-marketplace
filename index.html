@@ -2167,14 +2167,28 @@ img.onerror = () => {
 image.appendChild(img);
 
     const seller = document.createElement('div');
-    seller.className = 'seller';
-    seller.innerHTML = `
-      <div class="avatar">👤</div>
-      <div>
-        <div class="seller-name">مقدم خدمة</div>
-        <div class="seller-level">خدمة منشورة</div>
-      </div>
-    `;
+seller.className = 'seller';
+
+const sellerProfile = sellersData.find(
+  profile => profile.id === service.seller_id
+);
+
+const sellerName = document.createElement('div');
+sellerName.className = 'seller-name';
+sellerName.textContent = sellerProfile?.full_name || 'مقدم خدمة';
+
+const sellerLevel = document.createElement('div');
+sellerLevel.className = 'seller-level';
+sellerLevel.textContent = 'خدمة منشورة';
+
+const sellerInfo = document.createElement('div');
+sellerInfo.append(sellerName, sellerLevel);
+
+const avatar = document.createElement('div');
+avatar.className = 'avatar';
+avatar.textContent = '👤';
+
+seller.append(avatar, sellerInfo);
 
     const title = document.createElement('h3');
     title.textContent = service.title;
