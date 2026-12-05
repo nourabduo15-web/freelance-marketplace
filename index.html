@@ -2187,7 +2187,11 @@ alert('تم العثور على نافذة التفاصيل');
 
   content.appendChild(orderButton);
 
-  modal.style.display = 'flex';
+ modal.style.display = 'flex';
+modal.style.zIndex = '99999';
+modal.style.position = 'fixed';
+modal.style.inset = '0';
+alert('تم تنفيذ أمر فتح نافذة التفاصيل');
 }
 
 async function loadServices() {
