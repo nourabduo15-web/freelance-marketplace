@@ -2506,6 +2506,19 @@ card.append(image, content);
 card.style.cursor = 'pointer';
 
 card.onclick = () => {
+ // فتح تفاصيل الخدمة عند الضغط على البطاقة
+card.style.cursor = 'pointer';
+
+card.onclick = () => {
+  alert('تم الضغط على بطاقة الخدمة');
+
+  const serviceRating = (ratings || []).find(
+    item => Number(item.service_id) === Number(service.id)
+  );
+
+  const serviceReviews = (reviews || []).filter(
+    item => Number(item.service_id) === Number(service.id)
+  ); 
   const serviceRating = (ratings || []).find(
     item => Number(item.service_id) === Number(service.id)
   );
