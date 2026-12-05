@@ -2254,6 +2254,113 @@ function openPaymentModal(service) {
 } 
 
 
+async function submitServicePayment() {
+  const button = document.getElementById('confirmPaymentBtn');
+
+  try {
+    if (!selectedPaymentService) {
+      alert('لم يتم تحديد الخدمة.');
+      return;
+    }
+
+    const method = document.getElementById('paymentMethod').value;
+    const fileInput = document.getElementById('paymentProof');
+    const file = fileInput.files[0];
+
+    if (!method) {
+      alert('اختر وسيلة الدفع أولاً.');
+      return;
+    }
+
+    if (!file) {
+      alert('ارفع صورة إيصال التحويل.');
+      return;
+    }
+
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+
+    if (!allowedTypes.includes(file.type)) {
+      alert('الصورة يجب أن تكون JPG أو PNG أو WEBP.');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      alert('حجم الصورة يجب ألا يتجاوز 5 ميجابايت.');
+      return;
+    }
+
+    const { data: sessionData } =
+      await supabaseClient.auth.getSession();
+
+    const user = sessionData.session?.user;
+
+    if (!user) {
+      alert('انتهت جلسة الدخول. سجّل الدخول مرة أخرى.');
+      closePaymentModal();
+      openAuth('login');
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = 'جارٍ رفع الإيصال...';
+
+    const extension = {
+      'image/jpeg': 'jpg',
+      'image/png': 'png',
+      'image/webp': 'webp'
+    }[file.type];
+
+    const filePath =
+      user.id + '/' + crypto.randomUUID() + '.' + extension;
+
+    const { error: uploadError } =
+      await supabaseClient.storage
+        .from('payment-proofs')
+        .upload(filePath, file, {
+          contentType: file.type,
+          upsert: false
+        });
+
+    if (uploadError) throw uploadError;
+
+    button.textContent = 'جارٍ تسجيل الطلب...';
+
+    const { error: orderError } =
+      await supabaseClient
+        .from('orders')
+        .insert({
+          service_id: selectedPaymentService.id,
+          buyer_id: user.id,
+          seller_id: selectedPaymentService.seller_id,
+          status: 'pending',
+          payment_method: method,
+          payment_proof_url: filePath,
+          payment_status: 'pending_review'
+        });
+
+    if (orderError) {
+      await supabaseClient.storage
+        .from('payment-proofs')
+        .remove([filePath]);
+
+      throw orderError;
+    }
+
+    closePaymentModal();
+
+    alert('تم إرسال طلبك وإيصال الدفع. الطلب الآن في انتظار مراجعة الإدارة.');
+
+    selectedPaymentService = null;
+
+  } catch (error) {
+    console.error('خطأ إرسال الدفع:', error);
+    alert(error.message || 'تعذر إرسال الطلب. حاول مرة أخرى.');
+  } finally {
+    button.disabled = false;
+    button.textContent = 'تأكيد الدفع وإرسال الطلب';
+  }
+  }
+  
 function closeServiceDetails() {
   document.getElementById('serviceDetailsModal').style.display = 'none';
 }
