@@ -2682,5 +2682,61 @@ if(e.key==='Enter')searchServices();
 });
 </script>
 
+<!-- نافذة دفع الخدمة -->
+<div id="paymentModal" class="modal" style="display:none;">
+  <div class="modal-content" style="max-width:520px;">
+
+    <h2>إتمام دفع الخدمة</h2>
+
+    <p id="paymentServiceName"></p>
+    <h3 id="paymentServicePrice"></h3>
+
+    <label for="paymentMethod">اختر وسيلة الدفع</label>
+    <select id="paymentMethod" onchange="showPaymentDetails()"
+      style="width:100%;padding:12px;margin:10px 0;border-radius:10px;">
+      <option value="">اختر وسيلة الدفع</option>
+      <option value="usdt_trc20">USDT - TRC20</option>
+      <option value="vodafone_cash">Vodafone Cash</option>
+      <option value="instapay">InstaPay</option>
+    </select>
+
+    <div id="paymentDetails"
+      style="display:none;background:#f7f7fc;padding:15px;border-radius:12px;margin:12px 0;">
+
+      <p id="paymentInstructions"
+        style="line-height:2;word-break:break-word;"></p>
+
+      <button type="button" onclick="copyPaymentDetails()"
+        style="background:#635bff;color:white;padding:10px 15px;border:0;border-radius:8px;">
+        نسخ بيانات الدفع
+      </button>
+    </div>
+
+    <label for="paymentProof">صورة إيصال التحويل</label>
+    <input
+      id="paymentProof"
+      type="file"
+      accept="image/jpeg,image/png,image/webp"
+      style="display:block;width:100%;margin:12px 0;"
+    >
+
+    <p style="font-size:13px;color:#777;">
+      الحد الأقصى للصورة 5 ميجابايت. تأكد من وضوح الإيصال.
+    </p>
+
+    <button id="confirmPaymentBtn" type="button"
+      onclick="submitServicePayment()"
+      style="width:100%;background:#635bff;color:white;padding:13px;border:0;border-radius:10px;font-weight:bold;">
+      تأكيد الدفع وإرسال الطلب
+    </button>
+
+    <button type="button" onclick="closePaymentModal()"
+      style="width:100%;margin-top:10px;padding:11px;border:1px solid #ddd;border-radius:10px;background:white;">
+      إلغاء
+    </button>
+
+  </div>
+</div>
+
 </body>
 </html>
