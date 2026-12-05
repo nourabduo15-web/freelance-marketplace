@@ -2190,7 +2190,7 @@ function openPaymentModal(service) {
   document.getElementById('paymentModal').style.display = 'flex';
       }
   
- async function requestService(serviceId) {
+async function requestService(serviceId) {
   try {
     const { data: sessionData } =
       await supabaseClient.auth.getSession();
@@ -2212,8 +2212,10 @@ function openPaymentModal(service) {
 
     if (profileError) throw profileError;
 
-    if (profile.role !== 'user' ||
-        profile.account_type !== 'client') {
+    if (
+      profile.role !== 'user' ||
+      profile.account_type !== 'client'
+    ) {
       alert('هذه الخدمة متاحة لحسابات العملاء فقط.');
       return;
     }
@@ -2221,7 +2223,7 @@ function openPaymentModal(service) {
     const { data: service, error: serviceError } =
       await supabaseClient
         .from('services')
-        .select('seller_id')
+        .select('id, title, price, seller_id')
         .eq('id', serviceId)
         .eq('status', 'active')
         .single();
@@ -2233,25 +2235,13 @@ function openPaymentModal(service) {
       return;
     }
 
-    const { error: orderError } =
-      await supabaseClient
-        .from('orders')
-        .insert({
-          service_id: serviceId,
-          buyer_id: user.id,
-          seller_id: service.seller_id,
-          status: 'pending'
-        });
-
-    if (orderError) throw orderError;
-
-    alert('تم إرسال طلب الخدمة بنجاح!');
+    openPaymentModal(service);
 
   } catch (error) {
-    console.error('خطأ إنشاء الطلب:', error);
-    alert(error.message || 'تعذر إرسال الطلب. حاول مرة أخرى.');
+    console.error('خطأ تجهيز طلب الخدمة:', error);
+    alert(error.message || 'تعذر فتح نافذة الدفع.');
   }
-} 
+}
 
 
 async function submitServicePayment() {
