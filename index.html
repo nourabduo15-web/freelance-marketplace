@@ -2161,9 +2161,9 @@ image.appendChild(img);
     title.textContent = service.title;
 
     const description = document.createElement('p');
-    description.textContent = service.description || '';
-    description.style.cssText =
-      'font-size:12px;color:#74788b;margin-bottom:12px';
+description.textContent = service.description || '';
+description.style.cssText =
+  'font-size:13px;line-height:1.9;color:#74788b;margin-bottom:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:74px';
 
     // عرض تقييم الخدمة والتعليقات
 const ratingBox = document.createElement('div');
