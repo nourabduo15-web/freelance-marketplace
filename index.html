@@ -2081,7 +2081,26 @@ async function loadServices() {
 
   // إذا لم توجد خدمات منشورة، نحتفظ بالبطاقات التجريبية
   if (!data || data.length === 0) return;
+// تحميل أسماء مقدمي الخدمات
+const sellerIds = [
+  ...new Set(data.map(service => service.seller_id).filter(Boolean))
+];
 
+let sellersData = [];
+
+if (sellerIds.length > 0) {
+  const { data: profilesData, error: profilesError } =
+    await supabaseClient
+      .from('profiles')
+      .select('id, full_name')
+      .in('id', sellerIds);
+
+  if (profilesError) {
+    console.error('خطأ تحميل أسماء مقدمي الخدمات:', profilesError.message);
+  } else {
+    sellersData = profilesData || [];
+  }
+}
   // تحميل تقييمات الخدمات
   const { data: ratings, error: ratingsError } =
     await supabaseClient.rpc('get_service_ratings');
