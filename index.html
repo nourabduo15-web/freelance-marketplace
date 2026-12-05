@@ -2535,7 +2535,6 @@ card.style.cursor = 'pointer';
 card.style.outline = '2px solid red';
 
 card.addEventListener('click', (event) => {
-  alert('وصل الضغط إلى بطاقة الخدمة');
   // تجاهل الضغط على الأزرار والروابط داخل البطاقة
   if (event.target.closest('button, a')) {
     return;
