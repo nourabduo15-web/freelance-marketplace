@@ -240,9 +240,20 @@ section.content-section{padding:40px 0}
 <a href="#services" onclick="setSearch('الترجمة')">الترجمة</a>
 <a href="#services" onclick="setSearch('كتابة')">الكتابة</a>
 </div>
+
 </section>
 
+<!-- نافذة تفاصيل الخدمة -->
+<div id="serviceDetailsModal" class="modal" style="display:none;">
+  <div class="modal-content" style="max-width:750px;max-height:90vh;overflow-y:auto;">
+    <button type="button" onclick="closeServiceDetails()" style="float:left;border:none;background:none;font-size:25px;cursor:pointer;">×</button>
+
+    <div id="serviceDetailsContent"></div>
+  </div>
+</div>
+
 <section class="content-section container" id="categories">
+
 <div class="section-heading">
 <div>
 <h2>اكتشف الخدمات</h2>
