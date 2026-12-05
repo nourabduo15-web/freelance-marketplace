@@ -2186,7 +2186,19 @@ sellerInfo.append(sellerName, sellerLevel);
 
 const avatar = document.createElement('div');
 avatar.className = 'avatar';
-avatar.textContent = '👤';
+
+if (sellerProfile?.avatar_url) {
+  const avatarImage = document.createElement('img');
+  avatarImage.src = sellerProfile.avatar_url;
+  avatarImage.alt = sellerName.textContent;
+  avatarImage.style.cssText =
+    'width:100%;height:100%;object-fit:cover;border-radius:50%';
+
+  avatar.appendChild(avatarImage);
+} else {
+  avatar.textContent =
+    (sellerName.textContent || 'مقدم خدمة').trim().substring(0, 2);
+}
 
 seller.append(avatar, sellerInfo);
 
