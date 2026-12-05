@@ -2500,12 +2500,18 @@ async function loadServices() {
     );
 
     
+
 card.append(image, content);
 
 // فتح تفاصيل الخدمة عند الضغط على البطاقة
 card.style.cursor = 'pointer';
 
-card.onclick = () => {
+card.addEventListener('click', (event) => {
+  // تجاهل الضغط على الأزرار والروابط داخل البطاقة
+  if (event.target.closest('button, a')) {
+    return;
+  }
+
   const serviceRating = (ratings || []).find(
     item => Number(item.service_id) === Number(service.id)
   );
@@ -2520,7 +2526,8 @@ card.onclick = () => {
     serviceRating,
     serviceReviews
   );
-};
+});
+
 
 // منع زر الطلب من فتح التفاصيل
 orderButton.onclick = (event) => {
