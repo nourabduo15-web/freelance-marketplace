@@ -1870,6 +1870,7 @@ async function reviewService(serviceId, newStatus) {
     message.textContent = 'تعذر تنفيذ العملية: ' + error.message;
   }
 }
+
 async function loadAdminPayments() {
   const list = document.getElementById('adminPaymentsList');
   const message = document.getElementById('adminPaymentsMessage');
@@ -1944,6 +1945,67 @@ async function loadAdminPayments() {
         card.appendChild(image);
       }
 
+      const actions = document.createElement('div');
+      actions.style.cssText =
+        'display:flex;gap:10px;flex-wrap:wrap;margin-top:15px';
+
+      const approveButton = document.createElement('button');
+      approveButton.textContent = 'اعتماد الدفع';
+      approveButton.className = 'btn btn-primary';
+      approveButton.style.background = '#198754';
+
+      const rejectButton = document.createElement('button');
+      rejectButton.textContent = 'رفض الدفع';
+      rejectButton.className = 'btn btn-light';
+      rejectButton.style.color = '#dc3545';
+
+      async function reviewPayment(newStatus) {
+        const action = newStatus === 'paid' ? 'اعتماد' : 'رفض';
+
+        if (!confirm('هل أنت متأكد من ' + action + ' عملية الدفع للطلب رقم ' + payment.id + '؟')) {
+          return;
+        }
+
+        approveButton.disabled = true;
+        rejectButton.disabled = true;
+
+        try {
+          const { error } = await supabaseClient.rpc(
+            'review_order_payment',
+            {
+              p_order_id: payment.id,
+              p_new_status: newStatus
+            }
+          );
+
+          if (error) throw error;
+
+          alert(
+            newStatus === 'paid'
+              ? 'تم اعتماد الدفع بنجاح.'
+              : 'تم رفض الدفع بنجاح.'
+          );
+
+          await loadAdminPayments();
+
+        } catch (error) {
+          alert('تعذر مراجعة الدفع: ' + error.message);
+          approveButton.disabled = false;
+          rejectButton.disabled = false;
+        }
+      }
+
+      approveButton.addEventListener('click', () => {
+        reviewPayment('paid');
+      });
+
+      rejectButton.addEventListener('click', () => {
+        reviewPayment('rejected');
+      });
+
+      actions.append(approveButton, rejectButton);
+      card.appendChild(actions);
+
       list.appendChild(card);
     }
 
@@ -1953,6 +2015,7 @@ async function loadAdminPayments() {
       'تعذر تحميل المدفوعات: ' + error.message;
   }
 }
+
 async function openAddService() {
   const { data, error } = await supabaseClient.auth.getSession();
 
