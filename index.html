@@ -1648,6 +1648,7 @@ async function openAdminPanel() {
 
     await loadAdminServices();
 await loadActiveAdminServices();
+await loadAdminPayments();
 
   } catch (error) {
     alert(error.message);
