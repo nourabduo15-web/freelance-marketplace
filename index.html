@@ -1869,7 +1869,89 @@ async function reviewService(serviceId, newStatus) {
     message.textContent = 'تعذر تنفيذ العملية: ' + error.message;
   }
 }
+async function loadAdminPayments() {
+  const list = document.getElementById('adminPaymentsList');
+  const message = document.getElementById('adminPaymentsMessage');
 
+  if (!list || !message) return;
+
+  list.replaceChildren();
+  message.style.color = '#555';
+  message.textContent = 'جاري تحميل المدفوعات...';
+
+  try {
+    await checkAdminPermission();
+
+    const { data, error } = await supabaseClient
+      .from('orders')
+      .select(`
+        id,
+        service_id,
+        buyer_id,
+        payment_method,
+        payment_proof_url,
+        payment_status,
+        created_at
+      `)
+      .eq('payment_status', 'pending_review')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      message.textContent = 'لا توجد مدفوعات تنتظر المراجعة حاليًا.';
+      return;
+    }
+
+    message.textContent = '';
+
+    for (const payment of data) {
+      const card = document.createElement('div');
+
+      card.style.cssText =
+        'border:1px solid #ddd;border-radius:12px;padding:15px;margin-bottom:12px;background:#fff';
+
+      const details = document.createElement('p');
+      details.textContent =
+        'رقم الطلب: ' + payment.id +
+        ' | رقم الخدمة: ' + payment.service_id +
+        ' | وسيلة الدفع: ' + payment.payment_method +
+        ' | الحالة: قيد مراجعة الدفع';
+
+      card.appendChild(details);
+
+      const buyer = document.createElement('p');
+      buyer.textContent = 'معرف العميل: ' + payment.buyer_id;
+      card.appendChild(buyer);
+
+      const imageResult = await supabaseClient.storage
+        .from('payment-proofs')
+        .createSignedUrl(payment.payment_proof_url, 300);
+
+      if (imageResult.error) {
+        const warning = document.createElement('p');
+        warning.textContent =
+          'تعذر عرض صورة الإيصال: ' + imageResult.error.message;
+        warning.style.color = '#dc3545';
+        card.appendChild(warning);
+      } else {
+        const image = document.createElement('img');
+        image.src = imageResult.data.signedUrl;
+        image.alt = 'إيصال الدفع';
+        image.style.cssText =
+          'display:block;width:100%;max-width:350px;border-radius:10px;margin:12px 0';
+        card.appendChild(image);
+      }
+
+      list.appendChild(card);
+    }
+
+  } catch (error) {
+    message.style.color = '#dc3545';
+    message.textContent =
+      'تعذر تحميل المدفوعات: ' + error.message;
+  }
+}
 async function openAddService() {
   const { data, error } = await supabaseClient.auth.getSession();
 
