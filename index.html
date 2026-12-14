@@ -2357,6 +2357,8 @@ function openPaymentModal(service) {
       }
   
 async function requestService(serviceId) {
+  alert('بدأ تنفيذ طلب الخدمة');
+
   try {
     const { data: sessionData } =
       await supabaseClient.auth.getSession();
