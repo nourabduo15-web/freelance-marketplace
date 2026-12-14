@@ -2387,12 +2387,10 @@ function openPaymentModal(service) {
   
 async function requestService(serviceId) {
   try {
-    const { data: sessionData } =
+    const { data: sessionData, error: sessionError } =
       await supabaseClient.auth.getSession();
 
-  try {
-    const { data: sessionData } =
-      await supabaseClient.auth.getSession();
+    if (sessionError) throw sessionError;
 
     const user = sessionData.session?.user;
 
@@ -2434,14 +2432,13 @@ async function requestService(serviceId) {
       return;
     }
 
-    
-openPaymentModal(service);
+    openPaymentModal(service);
+
   } catch (error) {
     console.error('خطأ تجهيز طلب الخدمة:', error);
     alert(error.message || 'تعذر فتح نافذة الدفع.');
   }
 }
-
 
 async function submitServicePayment() {
   const button = document.getElementById('confirmPaymentBtn');
