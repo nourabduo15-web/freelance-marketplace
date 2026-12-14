@@ -2932,8 +2932,11 @@ async function loadServices() {
     orderButton.style.cssText =
       'width:100%;margin-top:12px;cursor:pointer';
 
-    orderButton.onclick = () => {
-  alert('تم الضغط على زر البطاقة بنجاح');
+    orderButton.onclick = async (event) => {
+  event.preventDefault();
+  event.stopPropagation();
+
+  await requestService(service.id);
 };
 
     // =========================
