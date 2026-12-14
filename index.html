@@ -2386,7 +2386,9 @@ function openPaymentModal(service) {
       }
   
 async function requestService(serviceId) {
-  alert('بدأ تنفيذ طلب الخدمة');
+  try {
+    const { data: sessionData } =
+      await supabaseClient.auth.getSession();
 
   try {
     const { data: sessionData } =
@@ -2432,8 +2434,7 @@ async function requestService(serviceId) {
       return;
     }
 
-    alert('وصلنا إلى فتح نافذة الدفع');
-
+    
 openPaymentModal(service);
   } catch (error) {
     console.error('خطأ تجهيز طلب الخدمة:', error);
