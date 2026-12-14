@@ -2401,8 +2401,9 @@ async function requestService(serviceId) {
       return;
     }
 
-    openPaymentModal(service);
+    alert('وصلنا إلى فتح نافذة الدفع');
 
+openPaymentModal(service);
   } catch (error) {
     console.error('خطأ تجهيز طلب الخدمة:', error);
     alert(error.message || 'تعذر فتح نافذة الدفع.');
