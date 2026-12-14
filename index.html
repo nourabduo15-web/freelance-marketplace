@@ -2977,11 +2977,15 @@ card.addEventListener('click', (event) => {
 });
 
 
-// منع زر الطلب من فتح التفاصيل
-orderButton.onclick = (event) => {
+// تشغيل زر طلب الخدمة
+orderButton.addEventListener('click', function(event) {
+  event.preventDefault();
   event.stopPropagation();
+
+  alert('تم الضغط على زر طلب الخدمة');
+
   requestService(service.id);
-};
+});
 
 grid.appendChild(card);
 
